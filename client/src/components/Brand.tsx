@@ -1,6 +1,6 @@
-import { APP_IDENTITY, WHOLELIFE_REFERENCE } from "@shared/identity";
+import { APP_IDENTITY } from "@shared/identity";
 
-// Retained for loading states only; the wordmark uses the official WholeLife logo.
+// Retained for loading states only; the app header uses the LifeLine logo image.
 export function Mark({ size = 34 }: { size?: number }) {
   return (
     <svg
@@ -30,27 +30,25 @@ export function Mark({ size = 34 }: { size?: number }) {
 }
 export default function Brand({ compact = false }: { compact?: boolean }) {
   return (
-    <div className="brand">
-      <span className="brand-mark">
-        <img
-          className="lifeline-church-logo"
-          src={WHOLELIFE_REFERENCE.logo}
-          alt="WholeLife Community Church logo"
-          width={720}
-          height={675}
-        />
-      </span>
-      <div>
-        <span className="wordmark">
-          Life<span>Line</span>
-        </span>
-        {!compact && (
-          <>
-            <span className="brand-tagline">{APP_IDENTITY.tagline}</span>
-            <span className="brand-byline">{APP_IDENTITY.attribution}</span>
-          </>
-        )}
-      </div>
+    <div className="brand brand-lifeline">
+      <img
+        className="lifeline-logo lifeline-logo-dark"
+        src="/brand/lifeline-logo.webp"
+        alt={`${APP_IDENTITY.name} — ${APP_IDENTITY.tagline}`}
+        width={1200}
+        height={273}
+      />
+      <img
+        className="lifeline-logo lifeline-logo-light"
+        src="/brand/lifeline-logo-light.webp"
+        alt=""
+        aria-hidden="true"
+        width={1200}
+        height={273}
+      />
+      {!compact && (
+        <span className="brand-byline">{APP_IDENTITY.attribution}</span>
+      )}
     </div>
   );
 }

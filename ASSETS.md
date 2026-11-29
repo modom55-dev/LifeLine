@@ -1,6 +1,6 @@
 # LifeLine branding and assets
 
-**LifeLine** uses the owner-supplied tagline **Connecting the Church Beyond Sunday.** and attribution **Powered by The O Factor**. The existing linked-arches/cross application mark is retained as LifeLine’s pilot app mark; it is not represented as the church or The O Factor’s official logo.
+**LifeLine** uses the owner-supplied tagline **Connecting the Church Beyond Sunday.** and attribution **Powered by The O Factor**. The existing cross-to-house LifeLine logo (owner-supplied, Nov 2026) is the app logo and home-screen icon; it is not represented as the church or The O Factor’s official logo.
 
 ## Official WholeLife church identity
 
