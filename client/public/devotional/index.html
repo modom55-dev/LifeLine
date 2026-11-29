@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b2c4d">
+<title>Your Weekly Devotions · WholeLife LifeLine</title>
+<link rel="icon" href="/brand/favicon.png">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+<style>
+  :root {
+    --navy: #0b2c4d;
+    --orange: #f46921;
+    --orange-text: #bf4d16;
+    --sky: #30c6f3;
+    --cream: #fff6e8;
+    --ink: #111111;
+    --paper: #fffdf8;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: #eef3f6;
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 21px;
+    line-height: 1.6;
+  }
+  a { color: var(--navy); }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 16px 48px; }
+  .topbar {
+    position: sticky; top: 0; z-index: 5;
+    background: var(--navy);
+    padding: 10px 16px calc(10px);
+    padding-top: calc(10px + env(safe-area-inset-top));
+  }
+  .topbar .inner { max-width: 760px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .back {
+    color: #fff; text-decoration: none; font-weight: 700; font-size: 19px;
+    display: inline-flex; align-items: center; gap: 6px; min-height: 48px;
+  }
+  .back:focus-visible, .btn:focus-visible, .jump a:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+  .brand { color: #c9d3da; font-size: 15px; font-weight: 600; letter-spacing: .04em; }
+  .cover {
+    background: var(--navy); color: #fff; text-align: center;
+    border-radius: 0 0 28px 28px; padding: 26px 22px 34px; margin: 0 -16px 22px;
+    border-bottom: 6px solid var(--orange);
+  }
+  .cover .church { color: var(--sky); font-weight: 800; letter-spacing: .12em; font-size: 15px; text-transform: uppercase; }
+  .cover h1 { margin: 6px 0 4px; font-size: 38px; line-height: 1.1; }
+  .cover .week { color: #c9d3da; font-size: 19px; }
+  .cover .title { color: var(--orange); font-weight: 800; font-size: 28px; margin-top: 16px; line-height: 1.2; }
+  .cover .ref { font-weight: 700; font-size: 20px; margin-top: 4px; }
+  .cover .preacher { color: #c9d3da; font-size: 18px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 20px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 52px; padding: 12px 22px; border-radius: 999px;
+    font-weight: 800; font-size: 19px; text-decoration: none;
+    background: #fff; color: var(--navy); border: 2px solid #fff;
+  }
+  .btn.alt { background: transparent; color: #fff; }
+  .jump { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 0 0 20px; }
+  .jump a {
+    min-width: 64px; min-height: 48px; display: inline-flex; align-items: center; justify-content: center;
+    padding: 6px 12px; border-radius: 12px; background: #fff; border: 2px solid var(--navy);
+    color: var(--navy); font-weight: 800; font-size: 18px; text-decoration: none;
+  }
+  .jump a.is-today { background: var(--orange); border-color: var(--orange); color: #fff; }
+  .card {
+    background: var(--paper); border-radius: 20px; padding: 24px 22px;
+    margin-bottom: 20px; box-shadow: 0 4px 16px rgba(11,44,77,.10);
+    scroll-margin-top: 84px;
+  }
+  .card.is-today { outline: 4px solid var(--orange); }
+  .eyebrow { color: var(--orange-text); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: 17px; }
+  .today-badge {
+    display: inline-block; background: var(--orange); color: #fff; font-weight: 800;
+    font-size: 15px; letter-spacing: .08em; padding: 3px 10px; border-radius: 999px; margin-left: 8px; vertical-align: 2px;
+  }
+  .card h2 { color: var(--navy); font-size: 30px; line-height: 1.15; margin: 6px 0 14px; }
+  .verse {
+    background: var(--cream); border-left: 8px solid var(--navy);
+    padding: 14px 16px; border-radius: 4px 12px 12px 4px; margin: 0 0 16px;
+    font-style: italic; font-size: 22px;
+  }
+  .verse cite { display: block; margin-top: 8px; font-style: normal; font-weight: 800; color: var(--navy); }
+  .thought strong { color: var(--navy); }
+  .pray { margin: 14px 0; }
+  .pray b { color: var(--navy); }
+  .live {
+    background: var(--navy); color: #fff; border-radius: 14px; padding: 16px 18px; margin-top: 14px;
+  }
+  .live .label { color: var(--orange); font-weight: 800; letter-spacing: .08em; font-size: 17px; }
+  .note {
+    margin-top: 14px; padding: 12px 16px; border-radius: 12px; border: 2px dashed var(--navy);
+    font-weight: 700; color: var(--navy); font-size: 19px;
+  }
+  .letter p { margin: 0 0 12px; }
+  .sign { font-weight: 800; color: var(--navy); }
+  .ann h3 { color: var(--navy); font-size: 23px; margin: 18px 0 6px; }
+  .ann h3:first-of-type { margin-top: 6px; }
+  .ann p { margin: 0 0 8px; }
+  .guest { background: var(--cream); border-left: 8px solid var(--orange); padding: 12px 16px; border-radius: 4px 12px 12px 4px; margin-top: 16px; }
+  .give-box { background: var(--navy); color: #fff; border-radius: 14px; padding: 16px 18px; margin-top: 14px; }
+  .give-box .label { color: var(--orange); font-weight: 800; letter-spacing: .08em; }
+  .give-box ul { margin: 8px 0 0; padding-left: 22px; }
+  .give-box li { margin-bottom: 6px; }
+  .schedule div { padding: 10px 0; border-bottom: 1px solid #e1e6e8; }
+  .schedule div:last-child { border-bottom: 0; }
+  .schedule b { color: var(--navy); display: block; }
+  .foot { text-align: center; color: #5b6b74; font-size: 17px; margin-top: 28px; }
+  .msg { text-align: center; padding: 40px 10px; }
+  @media (max-width: 420px) {
+    body { font-size: 20px; }
+    .cover h1 { font-size: 34px; }
+    .card h2 { font-size: 27px; }
+  }
+  @media print {
+    .topbar, .actions, .jump { display: none; }
+    body { background: #fff; }
+    .card { box-shadow: none; break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="inner">
+    <a class="back" href="/c/wholelife">&larr; Back to LifeLine</a>
+    <span class="brand">WHOLELIFE LIFELINE</span>
+  </div>
+</header>
+<main class="wrap" id="app">
+  <p class="msg">Loading this week's devotional…</p>
+</main>
+<script>
+(function () {
+  var app = document.getElementById("app");
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  // **word** → bold, everything else escaped
+  function rich(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>"); }
+  function todayNY() {
+    try {
+      var p = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+      var o = {}; p.forEach(function (x) { o[x.type] = x.value; });
+      return o.year + "-" + o.month + "-" + o.day;
+    } catch (e) {
+      var d = new Date();
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+  }
+  function render(d) {
+    var today = todayNY();
+    var h = "";
+    h += '<section class="cover">' +
+      '<div class="church">WholeLife Community Church</div>' +
+      "<h1>Your Weekly Devotions</h1>" +
+      '<div class="week">' + esc(d.weekLabel) + "</div>" +
+      '<div class="title">' + esc(d.sermonTitle) + "</div>" +
+      '<div class="ref">' + esc(d.scripture) + "</div>" +
+      (d.preacher ? '<div class="preacher">' + esc(d.preacher) + "</div>" : "") +
+      '<div class="actions">' +
+        (d.pdf ? '<a class="btn" href="' + esc(d.pdf) + '" target="_blank" rel="noopener">Open large-print PDF</a>' : "") +
+      "</div></section>";
+
+    h += '<nav class="jump" aria-label="Jump to a day">';
+    (d.days || []).forEach(function (day, i) {
+      var short = (day.label || "").split(" ")[0].slice(0, 3);
+      h += '<a href="#day-' + i + '"' + (day.date === today ? ' class="is-today" aria-current="date"' : "") + ">" + esc(short) + "</a>";
+    });
+    h += "</nav>";
+
+    if (d.letter) {
+      h += '<section class="card letter"><div class="eyebrow">From Bishop Odom</div>' +
+        "<h2>" + esc(d.letter.heading) + "</h2>";
+      (d.letter.lines || []).forEach(function (l) { h += "<p>" + rich(l) + "</p>"; });
+      h += "<p><strong>One scripture. One thought. One prayer. One step.</strong></p>" +
+        '<p class="sign">— Bishop Michael H. Odom, Sr.</p></section>';
+    }
+
+    (d.days || []).forEach(function (day, i) {
+      var isToday = day.date === today;
+      h += '<section class="card' + (isToday ? " is-today" : "") + '" id="day-' + i + '">' +
+        '<div class="eyebrow">' + esc(day.label) + (isToday ? '<span class="today-badge">TODAY</span>' : "") + "</div>" +
+        "<h2>" + esc(day.title) + "</h2>" +
+        '<blockquote class="verse">' + esc(day.verse) + "<cite>" + esc(day.reference) + "</cite></blockquote>" +
+        '<p class="thought">' + rich(day.thought) + "</p>" +
+        '<p class="pray"><b>PRAY:</b> ' + rich(day.pray) + "</p>" +
+        '<div class="live"><div class="label">LIVE IT TODAY</div>' + rich(day.live) + "</div>" +
+        (day.note ? '<div class="note">' + rich(day.note) + "</div>" : "") +
+        "</section>";
+    });
+
+    if ((d.announcements && d.announcements.length) || d.guestNote) {
+      h += '<section class="card ann"><div class="eyebrow">Announcements</div><h2>Coming Up</h2>';
+      (d.announcements || []).forEach(function (a) {
+        h += "<h3>" + esc(a.title) + "</h3>";
+        (a.lines || []).forEach(function (l) { h += "<p>" + rich(l) + "</p>"; });
+      });
+      if (d.guestNote) h += '<div class="guest">' + rich(d.guestNote) + "</div>";
+      h += "</section>";
+    }
+
+    h += '<section class="card"><div class="eyebrow">Giving at WholeLife</div><h2>Give with Purpose</h2>' +
+      "<p><strong>The Tithe · 10%</strong><br>The first 10% of your increase. It is God's portion, given first.</p>" +
+      "<p><strong>The Offering · $20 for Outreach</strong><br>$20 on Sunday and $20 on Wednesday, whether present or not, for the <strong>OUTREACH</strong> of the ministry: reaching families, fathers, children and neighbors across Totowa, Paterson and beyond.</p>" +
+      '<div class="give-box"><div class="label">WAYS TO GIVE</div><ul>' +
+      "<li>Givelify or Tithe.ly app: \"WholeLife Community Church\"</li>" +
+      "<li>Text <strong>GIVE</strong> to (844) 550-0233</li>" +
+      "<li>Cash App: <strong>$wholelifechurch</strong></li>" +
+      "<li>Zelle: <strong>thewholelifechurch@gmail.com</strong></li>" +
+      "<li>Online: <strong>wholelifechurch.org</strong></li>" +
+      "<li>In person: 105 Church Street, Totowa</li>" +
+      "</ul></div></section>";
+
+    h += '<section class="card schedule"><div class="eyebrow">This Week at WholeLife</div><h2>Join Us</h2>' +
+      "<div><b>Tue &amp; Thu · 7:00 AM</b>Morning Manna · Facebook, Instagram &amp; YouTube</div>" +
+      "<div><b>Wed · 7:00 PM</b>Bible Study · Fellowship Hall</div>" +
+      "<div><b>Sun · 11:00 AM</b>Sunday Worship · 105 Church Street, Totowa</div>" +
+      '<p class="sign" style="margin-top:14px">With love,<br>Bishop Michael H. Odom, Sr.</p></section>';
+
+    h += '<p class="foot">WholeLife Community Church · 105 Church Street, Totowa, NJ<br>Connecting the Church Beyond Sunday.</p>';
+    app.innerHTML = h;
+    document.title = "Your Weekly Devotions · " + d.sermonTitle;
+
+    var t = document.querySelector(".card.is-today");
+    if (t && !location.hash) setTimeout(function () { t.scrollIntoView({ behavior: "smooth", block: "start" }); }, 300);
+  }
+  fetch("/devotional/devotional.json", { cache: "no-store" })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(render)
+    .catch(function () {
+      app.innerHTML = '<p class="msg">This week\'s devotional isn\'t posted yet. Please check back soon.<br><br><a class="back" style="color:#0b2c4d" href="/c/wholelife">&larr; Back to LifeLine</a></p>';
+    });
+})();
+</script>
+</body>
+</html>

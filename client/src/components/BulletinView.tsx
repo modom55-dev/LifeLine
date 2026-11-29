@@ -11,6 +11,7 @@ import {
   Video,
   Quote,
   ArrowRight,
+  BookHeart,
 } from "lucide-react";
 import { formatDate, type Bulletin, type ChurchInfo } from "@shared/bulletin";
 import { Modal } from "./Actions";
@@ -166,6 +167,11 @@ export default function BulletinView({
         </span>
         <h2>{b.sermonTitle}</h2>
         <div className="scripture-reference">{b.scripture}</div>
+        <a className="devotional-link no-print" href="/devotional/">
+          <BookHeart size={22} aria-hidden />
+          <span>Your Weekly Devotions</span>
+          <ArrowRight size={20} aria-hidden />
+        </a>
         {b.speaker && <p className="speaker">With {b.speaker}</p>}
         {b.sermonSummary && <p className="sermon-summary">{b.sermonSummary}</p>}
       </section>

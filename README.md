@@ -33,3 +33,10 @@ DATABASE_URL=... SESSION_SECRET=<32+ chars> pnpm test   # uses disposable test r
 - Logos served from `client/public/brand/` instead of Manus storage. Leader titles: Bishop Michael H. Odom, Sr.; Pastor Pamela Y. Odom.
 - Removed unused Manus starter helpers (AI, maps, storage, notifications).
 - Kept: `x-churchconnect` header, `webdev_app_session` and `cc_pilot_access` cookies (now SameSite=Lax), local-note keys.
+
+## Weekly devotional (Nov 2026)
+Members tap **Your Weekly Devotions** (right under the scripture on the bulletin) to open `/devotional/`.
+Each week, replace two files and push to `main`:
+- `client/public/devotional/devotional.json` — the week's content (cover, Bishop's letter, Mon–Sat days, announcements). `**word**` makes a word bold.
+- `client/public/devotional/weekly-devotional.pdf` — the large-print PDF.
+The page highlights and jumps to today's day (New York time). Giving and the weekly schedule are fixed in `index.html`.

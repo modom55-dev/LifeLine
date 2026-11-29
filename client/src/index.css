@@ -4450,3 +4450,40 @@ textarea {
     width: 215px;
   }
 }
+
+/* ── Weekly devotional link (Nov 2026): sits right under the scripture,
+   large tap target, high contrast on both the light and navy layouts. ── */
+.devotional-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 14px 22px;
+  min-height: 52px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--navy, #0b2c4d);
+  border: 2px solid var(--navy, #0b2c4d);
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 1.2;
+  text-decoration: none;
+  box-shadow: 0 6px 18px rgba(11, 44, 77, 0.18);
+}
+.devotional-link svg:first-child {
+  color: #f46921;
+}
+.devotional-link:hover,
+.devotional-link:focus-visible {
+  background: #fff1e8;
+  outline: 3px solid #f46921;
+  outline-offset: 2px;
+}
+@media (max-width: 720px) {
+  .devotional-link {
+    display: flex;
+    width: 100%;
+    justify-content: center;
+    font-size: 20px;
+  }
+}
