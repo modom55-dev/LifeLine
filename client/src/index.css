@@ -4419,9 +4419,8 @@ textarea {
 }
 .nl-quote figcaption { color: #f46921; font-weight: 700; font-size: 15px; }
 
-/* LifeLine app logo (cross-to-house lockup). Navy version on light
-   backgrounds, white version on the dark sidebar, sign-in panel and
-   member header. */
+/* The WholeLife LifeLine app logo (church sky blue + orange). One
+   full-color version reads on the white, navy and black headers. */
 .brand.brand-lifeline {
   flex-direction: column;
   align-items: flex-start;
@@ -4434,39 +4433,20 @@ textarea {
   max-width: 100%;
   height: auto;
 }
-.lifeline-logo-light {
-  display: none;
-}
-.sidebar .lifeline-logo-dark,
-.access-story .lifeline-logo-dark {
-  display: none;
-}
-.sidebar .lifeline-logo-light,
-.access-story .lifeline-logo-light {
-  display: block;
-}
 .sidebar .lifeline-logo {
-  width: 200px;
+  width: 205px;
 }
 .access-story .lifeline-logo {
-  width: 260px;
+  width: 270px;
 }
 .member-header .lifeline-logo {
   width: 210px;
 }
-@media screen {
-  .member-page .member-header .lifeline-logo-dark {
-    display: none;
-  }
-  .member-page .member-header .lifeline-logo-light {
-    display: block;
-  }
-}
 @media (max-width: 720px) {
   .member-header .lifeline-logo {
-    width: 160px;
+    width: 165px;
   }
   .access-story .lifeline-logo {
-    width: 210px;
+    width: 215px;
   }
 }
