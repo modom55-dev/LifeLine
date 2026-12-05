@@ -20,6 +20,7 @@ import {
   CalendarDays,
   Send,
   Inbox,
+  Megaphone,
   Globe2,
 } from "lucide-react";
 import { useState } from "react";
@@ -36,12 +37,14 @@ import Editor, { type WorkspaceData } from "./Editor";
 import Sharing from "./Sharing";
 import PilotAccess from "./PilotAccess";
 import Cards from "./Cards";
+import AdsAdmin from "./AdsAdmin";
 import Access, { LoadingState, ErrorState } from "./Access";
 
 const navigation = [
   { path: "/admin", label: "Overview", icon: LayoutDashboard },
   { path: "/admin/editor", label: "Weekly bulletin", icon: FileText },
   { path: "/admin/cards", label: "Connection cards", icon: Inbox },
+  { path: "/admin/ads", label: "Want Ads", icon: Megaphone },
   { path: "/admin/share", label: "Sharing & QR code", icon: QrCode },
   { path: "/admin/access", label: "Access", icon: ShieldCheck },
 ];
@@ -357,6 +360,10 @@ export default function Workspace() {
     enabled: !!status.data?.isOwner,
     refetchInterval: 60_000,
   });
+  const pendingAds = trpc.ads.pending.useQuery(undefined, {
+    enabled: !!status.data?.isOwner,
+    refetchInterval: 60_000,
+  });
   const utils = trpc.useUtils();
   const logout = trpc.auth.logout.useMutation({
     onSuccess: async () => {
@@ -428,6 +435,9 @@ export default function Workspace() {
               <n.icon size={18} />
               {n.label}
               {n.path === "/admin/editor" && <span className="nav-dot" />}
+              {n.path === "/admin/ads" && !!pendingAds.data && (
+                <span className="nav-count">{pendingAds.data}</span>
+              )}
               {n.path === "/admin/cards" && !!unread.data && (
                 <span className="nav-count">{unread.data}</span>
               )}
@@ -537,6 +547,8 @@ export default function Workspace() {
             <Sharing data={d} />
           ) : section === "cards" ? (
             <Cards />
+          ) : section === "ads" ? (
+            <AdsAdmin />
           ) : section === "access" ? (
             <PilotAccess />
           ) : section === "guide" ? (

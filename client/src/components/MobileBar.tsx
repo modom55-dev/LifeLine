@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { HandHeart, MonitorPlay, HeartHandshake, NotebookPen, X, Share, SquarePlus } from "lucide-react";
+import { HandHeart, MonitorPlay, HeartHandshake, NotebookPen, Megaphone, X, Share, SquarePlus } from "lucide-react";
 
 /** Phone-only bar fixed to the bottom of the screen: Give · Watch · Connect · Notes. */
 export function MobileActionBar({
@@ -26,6 +26,10 @@ export function MobileActionBar({
       <a href="#connect">
         <HeartHandshake size={24} />
         <span>Connect</span>
+      </a>
+      <a href="#ads">
+        <Megaphone size={24} />
+        <span>Want Ads</span>
       </a>
       <a href="#notes">
         <NotebookPen size={24} />

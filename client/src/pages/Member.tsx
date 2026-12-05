@@ -4,6 +4,7 @@ import ChurchReference from "@/components/ChurchReference";
 import Brand from "@/components/Brand";
 import BulletinView from "@/components/BulletinView";
 import ConnectionCardForm from "@/components/ConnectionCardForm";
+import WantAds from "@/components/WantAds";
 import { MobileActionBar, HomeScreenTip } from "@/components/MobileBar";
 import { trpc } from "@/lib/trpc";
 import Access, { LoadingState, ErrorState } from "./Access";
@@ -78,6 +79,7 @@ export default function Member() {
             </div>
             <BulletinView bulletin={d.bulletin} church={d.church} notes />
             <ConnectionCardForm />
+            <WantAds givingUrl={d.bulletin.givingUrl} />
             <ChurchReference />
             <MobileActionBar
               givingUrl={d.bulletin.givingUrl}

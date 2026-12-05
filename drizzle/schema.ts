@@ -125,3 +125,27 @@ export const outboundMessages = mysqlTable(
   },
   table => [index("outboundMessages_due_idx").on(table.sentAt, table.sendAfter)]
 );
+
+/** Member-posted Want Ads (jobs, looking for, for sale, services). Shown only after the owner approves. */
+export const wantAds = mysqlTable(
+  "wantAds",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    churchId: int("churchId")
+      .notNull()
+      .references(() => churches.id, { onDelete: "cascade" }),
+    category: mysqlEnum("category", ["job", "looking", "sale", "service"]).notNull(),
+    title: varchar("title", { length: 120 }).notNull(),
+    details: text("details").notNull(),
+    price: varchar("price", { length: 40 }),
+    contactName: varchar("contactName", { length: 120 }).notNull(),
+    contactEmail: varchar("contactEmail", { length: 254 }),
+    contactPhone: varchar("contactPhone", { length: 40 }),
+    tithePledge: boolean("tithePledge").default(false).notNull(),
+    status: mysqlEnum("status", ["pending", "approved", "removed"]).default("pending").notNull(),
+    createdAt: datetime("createdAt", { mode: "date", fsp: 3 }).notNull(),
+    approvedAt: datetime("approvedAt", { mode: "date", fsp: 3 }),
+    expiresAt: datetime("expiresAt", { mode: "date", fsp: 3 }),
+  },
+  table => [index("wantAds_church_status_idx").on(table.churchId, table.status)]
+);

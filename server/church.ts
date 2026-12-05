@@ -14,6 +14,20 @@ import {
   unreadCount,
 } from "./connect";
 import { messagingConfig } from "./messaging";
+import {
+  AD_CATEGORIES,
+  AD_DAYS,
+  adInput,
+  approveAd,
+  CATEGORY_LABELS,
+  listAllAds,
+  listLiveAds,
+  pendingAdCount,
+  recordAd,
+  removeAd,
+  TITHE_PERCENT,
+  WANT_ADS_LABEL,
+} from "./wantAds";
 import { loadWeekFromSheet, SheetImportError, teamSheetId } from "./sheetImport";
 import { getDb } from "./db";
 import type { TrpcContext } from "./_core/context";
@@ -138,7 +152,7 @@ function requireMutationHeader(ctx: TrpcContext) {
 const rateBuckets = new Map<string, { attempts: number; expires: number }>();
 const RATE_WINDOW = 15 * 60 * 1000;
 const MAX_BUCKETS = 1000;
-function limitAttempt(ctx: TrpcContext, operation: "claim" | "redeem" | "card") {
+function limitAttempt(ctx: TrpcContext, operation: "claim" | "redeem" | "card" | "ad") {
   const now = Date.now();
   for (const [key, value] of rateBuckets)
     if (value.expires <= now) rateBuckets.delete(key);
@@ -153,7 +167,7 @@ function limitAttempt(ctx: TrpcContext, operation: "claim" | "redeem" | "card") 
     rateBuckets.set(key, bucket);
   }
   bucket.attempts += 1;
-  const limit = operation === "claim" ? 10 : operation === "card" ? 5 : 20;
+  const limit = operation === "claim" ? 10 : operation === "card" || operation === "ad" ? 5 : 20;
   if (bucket.attempts > limit) {
     throw new TRPCError({
       code: "TOO_MANY_REQUESTS",
@@ -586,4 +600,53 @@ export const connectRouter = router({
         );
       return { success: true as const };
     }),
+});
+
+const adsNotAvailable = () =>
+  new TRPCError({
+    code: "FORBIDDEN",
+    message: `${WANT_ADS_LABEL} open when LifeLine is opened to the congregation.`,
+  });
+const adId = z.object({ id: z.number().int().positive() });
+
+export const adsRouter = router({
+  options: publicProcedure.query(() => ({
+    label: WANT_ADS_LABEL,
+    days: AD_DAYS,
+    tithePercent: TITHE_PERCENT,
+    categories: AD_CATEGORIES.map(value => ({ value, label: CATEGORY_LABELS[value] })),
+  })),
+  list: publicProcedure.query(async ({ ctx }) => {
+    const church = await pilotChurch();
+    if (!(await hasMemberAccess(ctx, church))) throw adsNotAvailable();
+    return listLiveAds(await database(), church.id);
+  }),
+  submit: mutationProcedure
+    .use(({ ctx, next }) => {
+      limitAttempt(ctx, "ad");
+      return next();
+    })
+    .input(adInput)
+    .mutation(async ({ ctx, input }) => {
+      const church = await pilotChurch();
+      if (!(await hasMemberAccess(ctx, church))) throw adsNotAvailable();
+      // Bots fill hidden fields; pretend success and store nothing.
+      if (input.website) return { success: true as const };
+      await recordAd(await database(), church.id, input);
+      return { success: true as const };
+    }),
+  queue: ownerProcedure.query(async ({ ctx }) =>
+    listAllAds(await database(), ctx.church.id)
+  ),
+  pending: ownerProcedure.query(async ({ ctx }) =>
+    pendingAdCount(await database(), ctx.church.id)
+  ),
+  approve: ownerMutation.input(adId).mutation(async ({ ctx, input }) => {
+    await approveAd(await database(), ctx.church.id, input.id);
+    return { success: true as const };
+  }),
+  remove: ownerMutation.input(adId).mutation(async ({ ctx, input }) => {
+    await removeAd(await database(), ctx.church.id, input.id);
+    return { success: true as const };
+  }),
 });
