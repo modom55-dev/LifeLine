@@ -4503,3 +4503,12 @@ textarea {
 .ad-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
 .ad-admin-heading { font-size: 18px; margin: 26px 0 12px; }
 .ad-tithe svg { flex-shrink: 0; margin-top: 3px; }
+.ad-scripture { margin: 4px 0 14px; padding: 12px 16px; border-left: 4px solid #e8732b; background: #fff; border-radius: 8px; font-style: italic; line-height: 1.5; }
+.ad-scripture cite { display: block; margin-top: 6px; font-style: normal; font-weight: 600; font-size: 14px; }
+.ad-fundraiser { display: flex; gap: 8px; align-items: flex-start; font-weight: 600; margin: 0 0 16px; }
+.ad-fundraiser svg { flex-shrink: 0; margin-top: 3px; }
+.ad-rules { background: #fff; border: 1px solid rgba(15, 23, 42, 0.12); border-radius: 10px; padding: 12px 16px; }
+.ad-rules strong { display: flex; gap: 6px; align-items: center; }
+.ad-rules ul { margin: 8px 0; padding-left: 20px; list-style: disc; }
+.ad-rules li { margin: 3px 0; }
+.ad-rules p { margin: 0; font-size: 14px; opacity: 0.8; }

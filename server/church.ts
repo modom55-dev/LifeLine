@@ -17,6 +17,7 @@ import { messagingConfig } from "./messaging";
 import {
   AD_CATEGORIES,
   AD_DAYS,
+  AD_RULES,
   adInput,
   approveAd,
   CATEGORY_LABELS,
@@ -614,6 +615,7 @@ export const adsRouter = router({
     label: WANT_ADS_LABEL,
     days: AD_DAYS,
     tithePercent: TITHE_PERCENT,
+    rules: [...AD_RULES],
     categories: AD_CATEGORIES.map(value => ({ value, label: CATEGORY_LABELS[value] })),
   })),
   list: publicProcedure.query(async ({ ctx }) => {

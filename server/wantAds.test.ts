@@ -21,11 +21,15 @@ const base = {
   contactEmail: "grace@example.org",
   contactPhone: "",
   tithePledge: false,
+  rulesAgreed: true as const,
 };
 
 describe("want ad input rules", () => {
   it("accepts a normal job ad", () => {
     expect(adInput.safeParse(base).success).toBe(true);
+  });
+  it("requires agreeing to the guidelines", () => {
+    expect(adInput.safeParse({ ...base, rulesAgreed: false }).success).toBe(false);
   });
   it("needs an email or phone", () => {
     expect(adInput.safeParse({ ...base, contactEmail: "" }).success).toBe(false);

@@ -13,6 +13,7 @@ import {
   Check,
   HandHeart,
   ArrowUpRight,
+  ShieldCheck,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 
@@ -40,14 +41,42 @@ const empty = {
   contactEmail: "",
   contactPhone: "",
   tithePledge: false,
+  rulesAgreed: false,
   website: "",
 };
+
+const DEFAULT_RULES = [
+  "Nothing violent: no weapons, ammunition or anything meant to harm.",
+  "Nothing sexual or adult.",
+  "No alcohol, tobacco, vapes, marijuana or drugs.",
+  "Nothing illegal, stolen or counterfeit.",
+  "No gambling, get-rich-quick or pyramid schemes.",
+  "Nothing hateful, crude or disrespectful.",
+];
+
+function Guidelines({ rules }: { rules: string[] }) {
+  return (
+    <div className="ad-rules">
+      <strong>
+        <ShieldCheck size={16} /> Want Ads guidelines
+      </strong>
+      <ul>
+        {rules.map(r => (
+          <li key={r}>{r}</li>
+        ))}
+      </ul>
+      <p>Keep it honest and kind. Bishop's team reviews every ad and may decline any post.</p>
+    </div>
+  );
+}
 
 function TitheNote({ givingUrl, percent }: { givingUrl?: string; percent: number }) {
   return (
     <p className="ad-tithe">
-      <HandHeart size={15} /> When an item sells, we ask the seller to give {percent}% of
-      the sale to WholeLife.
+      <HandHeart size={15} />
+      <span>
+        Every sale helps the house of God: the seller gives {percent}% of the sale to support
+        WholeLife's ministry.
       {givingUrl && (
         <>
           {" "}
@@ -56,11 +85,12 @@ function TitheNote({ givingUrl, percent }: { givingUrl?: string; percent: number
           </a>
         </>
       )}
+      </span>
     </p>
   );
 }
 
-function PostForm({ givingUrl, percent, onDone }: { givingUrl?: string; percent: number; onDone: () => void }) {
+function PostForm({ givingUrl, percent, rules, onDone }: { givingUrl?: string; percent: number; rules: string[]; onDone: () => void }) {
   const [form, setForm] = useState(empty);
   const [error, setError] = useState("");
   const submit = trpc.ads.submit.useMutation({
@@ -96,6 +126,10 @@ function PostForm({ givingUrl, percent, onDone }: { givingUrl?: string; percent:
           setError("Please share an email or phone number so people can reach you.");
           return;
         }
+        if (!form.rulesAgreed) {
+          setError("Please agree to the Want Ads guidelines.");
+          return;
+        }
         if (form.category === "sale" && !form.tithePledge) {
           setError(`Please check the box to agree to give ${percent}% of the sale to WholeLife.`);
           return;
@@ -108,6 +142,7 @@ function PostForm({ givingUrl, percent, onDone }: { givingUrl?: string; percent:
           contactName: form.contactName.trim(),
           contactEmail: form.contactEmail.trim(),
           contactPhone: form.contactPhone.trim(),
+          rulesAgreed: true,
         });
       }}
     >
@@ -206,6 +241,15 @@ function PostForm({ givingUrl, percent, onDone }: { givingUrl?: string; percent:
           </label>
         </>
       )}
+      <Guidelines rules={rules} />
+      <label className="check-line big">
+        <input
+          type="checkbox"
+          checked={form.rulesAgreed}
+          onChange={e => set("rulesAgreed", e.target.checked)}
+        />
+        My ad follows the Want Ads guidelines
+      </label>
       <input
         className="hp-field"
         tabIndex={-1}
@@ -239,6 +283,7 @@ export default function WantAds({ givingUrl }: { givingUrl?: string }) {
   const [posting, setPosting] = useState(false);
   const label = options.data?.label ?? "Want Ads";
   const percent = options.data?.tithePercent ?? 10;
+  const rules = options.data?.rules ?? DEFAULT_RULES;
   const ads = (list.data ?? []).filter((a: any) => filter === "all" || a.category === filter);
 
   return (
@@ -256,9 +301,21 @@ export default function WantAds({ givingUrl }: { givingUrl?: string }) {
           </p>
         </div>
       </div>
+      <blockquote className="ad-scripture">
+        “And all that believed were together, and had all things common; and sold their
+        possessions and goods, and parted them to all men, as every man had need.”
+        <cite>Acts 2:44–45 (KJV)</cite>
+      </blockquote>
+      <p className="ad-fundraiser">
+        <HandHeart size={16} />
+        <span>
+          When you sell something here, {percent}% of the sale goes to WholeLife. Every sale
+          helps support the ministry.
+        </span>
+      </p>
 
       {posting ? (
-        <PostForm givingUrl={givingUrl} percent={percent} onDone={() => setPosting(false)} />
+        <PostForm givingUrl={givingUrl} percent={percent} rules={rules} onDone={() => setPosting(false)} />
       ) : (
         <>
           <div className="ad-toolbar">

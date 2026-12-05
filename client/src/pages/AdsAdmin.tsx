@@ -103,6 +103,11 @@ export default function AdsAdmin() {
             Members post jobs, things they're looking for, items for sale and services. Nothing
             shows on the app until you approve it. Approved ads stay up for 30 days.
           </p>
+          <p className="fine-print">
+            Not allowed: anything violent or weapons; sexual or adult content; alcohol, tobacco,
+            vapes or drugs; illegal, stolen or counterfeit items; gambling or get-rich-quick
+            schemes; anything hateful or crude. Decline anything that doesn't fit.
+          </p>
         </div>
       </div>
       <h2 className="ad-admin-heading">Waiting for approval ({pending.length})</h2>

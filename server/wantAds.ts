@@ -9,6 +9,16 @@ export const WANT_ADS_LABEL = "Want Ads";
 export const AD_DAYS = 30;
 export const TITHE_PERCENT = 10;
 
+/** What can't be posted. Shown on the form and in the owner's review page. */
+export const AD_RULES = [
+  "Nothing violent: no weapons, ammunition or anything meant to harm.",
+  "Nothing sexual or adult.",
+  "No alcohol, tobacco, vapes, marijuana or drugs.",
+  "Nothing illegal, stolen or counterfeit.",
+  "No gambling, get-rich-quick or pyramid schemes.",
+  "Nothing hateful, crude or disrespectful.",
+] as const;
+
 export const AD_CATEGORIES = ["job", "looking", "sale", "service"] as const;
 export type AdCategory = (typeof AD_CATEGORIES)[number];
 export const CATEGORY_LABELS: Record<AdCategory, string> = {
@@ -34,6 +44,7 @@ export const adInput = z
     contactEmail: z.union([z.literal(""), z.string().trim().email("Enter a valid email.").max(254)]),
     contactPhone: phone,
     tithePledge: z.boolean(),
+    rulesAgreed: z.literal(true, { message: "Please agree to the Want Ads guidelines." }),
     // Honeypot: real people never see or fill this field.
     website: z.string().max(200).optional(),
   })
