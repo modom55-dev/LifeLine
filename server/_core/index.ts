@@ -7,6 +7,7 @@ import { ensureSessionSecret } from "./sessionSecret";
 import { startWorker } from "../worker";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
+import { adPhotoFor } from "../church";
 import { serveStatic, setupVite } from "./vite";
 
 async function startServer() {
@@ -30,10 +31,27 @@ async function startServer() {
     }
     next();
   });
-  // The bounded bulletin schema needs no upload-sized request limit.
+  // Want Ads posts may carry up to 3 phone photos (shrunk in the browser first).
+  app.use("/api/trpc/ads.submit", express.json({ limit: "3mb" }));
+  // Everything else is small; keep the tight limit.
   app.use(express.json({ limit: "256kb" }));
   app.use(express.urlencoded({ limit: "16kb", extended: false }));
   app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
+  app.get("/api/ads/photo/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) return res.status(404).end();
+    try {
+      const ctx = await createContext({ req, res } as any);
+      const data = await adPhotoFor(ctx, id);
+      if (!data) return res.status(404).end();
+      res.set("Content-Type", "image/jpeg");
+      res.set("Cache-Control", "private, max-age=3600");
+      res.removeHeader("Pragma");
+      res.send(data);
+    } catch {
+      res.status(404).end();
+    }
+  });
   registerOAuthRoutes(app);
   // tRPC API
   app.use(

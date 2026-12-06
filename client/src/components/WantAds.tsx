@@ -14,8 +14,12 @@ import {
   HandHeart,
   ArrowUpRight,
   ShieldCheck,
+  ImagePlus,
+  X,
+  Scale,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { shrinkPhoto } from "@/lib/shrinkPhoto";
 
 type Category = "job" | "looking" | "sale" | "service";
 const LABELS: Record<Category, string> = {
@@ -42,8 +46,34 @@ const empty = {
   contactPhone: "",
   tithePledge: false,
   rulesAgreed: false,
+  disclaimerAgreed: false,
   website: "",
 };
+
+const DEFAULT_DISCLAIMER =
+  "Want Ads is a free community board for WholeLife members. Ads are posted by individuals, not by WholeLife Community Church. WholeLife does not sell, inspect, guarantee, or take part in any item, service, job, or transaction listed here, and is not responsible for any loss, injury, or dispute that results. Buyers and sellers deal directly with each other and at their own risk. Meet in a public place, never send money before you see an item, and report anything suspicious to the church office.";
+
+export function Disclaimer({ text }: { text: string }) {
+  return (
+    <p className="ad-disclaimer">
+      <Scale size={15} />
+      <span>{text}</span>
+    </p>
+  );
+}
+
+export function AdPhotos({ ids, title }: { ids: number[]; title: string }) {
+  if (!ids?.length) return null;
+  return (
+    <div className="ad-photos">
+      {ids.map((id, i) => (
+        <a key={id} href={`/api/ads/photo/${id}`} target="_blank" rel="noopener noreferrer">
+          <img src={`/api/ads/photo/${id}`} alt={`${title} photo ${i + 1}`} loading="lazy" />
+        </a>
+      ))}
+    </div>
+  );
+}
 
 const DEFAULT_RULES = [
   "Nothing violent: no weapons, ammunition or anything meant to harm.",
@@ -90,12 +120,15 @@ function TitheNote({ givingUrl, percent }: { givingUrl?: string; percent: number
   );
 }
 
-function PostForm({ givingUrl, percent, rules, onDone }: { givingUrl?: string; percent: number; rules: string[]; onDone: () => void }) {
+function PostForm({ givingUrl, percent, rules, disclaimer, maxPhotos, onDone }: { givingUrl?: string; percent: number; rules: string[]; disclaimer: string; maxPhotos: number; onDone: () => void }) {
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [form, setForm] = useState(empty);
   const [error, setError] = useState("");
   const submit = trpc.ads.submit.useMutation({
     onSuccess: () => {
       setForm(empty);
+      setPhotos([]);
       setError("");
     },
     onError: e => setError(e.message),
@@ -126,6 +159,10 @@ function PostForm({ givingUrl, percent, rules, onDone }: { givingUrl?: string; p
           setError("Please share an email or phone number so people can reach you.");
           return;
         }
+        if (!form.disclaimerAgreed) {
+          setError("Please confirm you understand that WholeLife is not part of any transaction.");
+          return;
+        }
         if (!form.rulesAgreed) {
           setError("Please agree to the Want Ads guidelines.");
           return;
@@ -143,6 +180,8 @@ function PostForm({ givingUrl, percent, rules, onDone }: { givingUrl?: string; p
           contactEmail: form.contactEmail.trim(),
           contactPhone: form.contactPhone.trim(),
           rulesAgreed: true,
+          disclaimerAgreed: true,
+          photos,
         });
       }}
     >
@@ -194,6 +233,53 @@ function PostForm({ givingUrl, percent, rules, onDone }: { givingUrl?: string; p
           <input value={form.price} onChange={e => set("price", e.target.value)} maxLength={40} />
         </label>
       )}
+      <div className="ad-photo-picker">
+        <span className="picker-label">
+          Photos <span className="optional">Optional, up to {maxPhotos}</span>
+        </span>
+        <div className="ad-photo-row">
+          {photos.map((b64, i) => (
+            <div className="ad-thumb" key={i}>
+              <img src={`data:image/jpeg;base64,${b64}`} alt={`Photo ${i + 1}`} />
+              <button
+                type="button"
+                aria-label={`Remove photo ${i + 1}`}
+                onClick={() => setPhotos(p => p.filter((_, j) => j !== i))}
+              >
+                <X size={14} />
+              </button>
+            </div>
+          ))}
+          {photos.length < maxPhotos && (
+            <label className="ad-add-photo">
+              {photoBusy ? <Loader2 className="spin" size={22} /> : <ImagePlus size={22} />}
+              <span>{photoBusy ? "Adding…" : "Add photo"}</span>
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                disabled={photoBusy}
+                onChange={async e => {
+                  const files = Array.from(e.target.files ?? []).slice(0, maxPhotos - photos.length);
+                  e.target.value = "";
+                  if (!files.length) return;
+                  setPhotoBusy(true);
+                  setError("");
+                  try {
+                    const shrunk: string[] = [];
+                    for (const f of files) shrunk.push(await shrinkPhoto(f));
+                    setPhotos(p => [...p, ...shrunk].slice(0, maxPhotos));
+                  } catch (err: any) {
+                    setError(err?.message ?? "That photo couldn't be added.");
+                  } finally {
+                    setPhotoBusy(false);
+                  }
+                }}
+              />
+            </label>
+          )}
+        </div>
+      </div>
       <label>
         Your name
         <input
@@ -242,6 +328,15 @@ function PostForm({ givingUrl, percent, rules, onDone }: { givingUrl?: string; p
         </>
       )}
       <Guidelines rules={rules} />
+      <Disclaimer text={disclaimer} />
+      <label className="check-line big">
+        <input
+          type="checkbox"
+          checked={form.disclaimerAgreed}
+          onChange={e => set("disclaimerAgreed", e.target.checked)}
+        />
+        I understand WholeLife is not part of any sale, job or exchange, and I deal at my own risk
+      </label>
       <label className="check-line big">
         <input
           type="checkbox"
@@ -284,6 +379,8 @@ export default function WantAds({ givingUrl }: { givingUrl?: string }) {
   const label = options.data?.label ?? "Want Ads";
   const percent = options.data?.tithePercent ?? 10;
   const rules = options.data?.rules ?? DEFAULT_RULES;
+  const disclaimer = options.data?.disclaimer ?? DEFAULT_DISCLAIMER;
+  const maxPhotos = options.data?.maxPhotos ?? 3;
   const ads = (list.data ?? []).filter((a: any) => filter === "all" || a.category === filter);
 
   return (
@@ -315,7 +412,7 @@ export default function WantAds({ givingUrl }: { givingUrl?: string }) {
       </p>
 
       {posting ? (
-        <PostForm givingUrl={givingUrl} percent={percent} rules={rules} onDone={() => setPosting(false)} />
+        <PostForm givingUrl={givingUrl} percent={percent} rules={rules} disclaimer={disclaimer} maxPhotos={maxPhotos} onDone={() => setPosting(false)} />
       ) : (
         <>
           <div className="ad-toolbar">
@@ -357,6 +454,7 @@ export default function WantAds({ givingUrl }: { givingUrl?: string }) {
                       {a.title}
                       {a.price && <span className="ad-price"> · {a.price}</span>}
                     </h3>
+                    <AdPhotos ids={a.photoIds} title={a.title} />
                     <p>{a.details}</p>
                     <div className="inbox-contact">
                       <strong>{a.contactName}</strong>
@@ -377,6 +475,7 @@ export default function WantAds({ givingUrl }: { givingUrl?: string }) {
               })}
             </div>
           )}
+          <Disclaimer text={disclaimer} />
         </>
       )}
     </section>

@@ -4,6 +4,8 @@ import { drizzle } from "drizzle-orm/mysql2";
 import { churches, outboundMessages, wantAds } from "../drizzle/schema";
 import {
   adInput,
+  photoWithAd,
+  withPhotos,
   approveAd,
   listAllAds,
   listLiveAds,
@@ -22,6 +24,8 @@ const base = {
   contactPhone: "",
   tithePledge: false,
   rulesAgreed: true as const,
+  disclaimerAgreed: true as const,
+  photos: [] as string[],
 };
 
 describe("want ad input rules", () => {
@@ -30,6 +34,15 @@ describe("want ad input rules", () => {
   });
   it("requires agreeing to the guidelines", () => {
     expect(adInput.safeParse({ ...base, rulesAgreed: false }).success).toBe(false);
+  });
+  it("requires agreeing to the disclaimer", () => {
+    expect(adInput.safeParse({ ...base, disclaimerAgreed: false }).success).toBe(false);
+  });
+  it("accepts up to 3 JPEG photos and rejects other files", () => {
+    const jpeg = "/9j/" + "A".repeat(100);
+    expect(adInput.safeParse({ ...base, photos: [jpeg, jpeg, jpeg] }).success).toBe(true);
+    expect(adInput.safeParse({ ...base, photos: [jpeg, jpeg, jpeg, jpeg] }).success).toBe(false);
+    expect(adInput.safeParse({ ...base, photos: ["iVBORw0KGgo"] }).success).toBe(false);
   });
   it("needs an email or phone", () => {
     expect(adInput.safeParse({ ...base, contactEmail: "" }).success).toBe(false);
@@ -78,6 +91,17 @@ describe.skipIf(!process.env.DATABASE_URL)("want ads storage", () => {
     expect(await pendingAdCount(db, churchId)).toBe(0);
     const in31Days = new Date(now.getTime() + 31 * 24 * 60 * 60 * 1000);
     expect(await listLiveAds(db, churchId, in31Days)).toHaveLength(0);
+  });
+
+  it("stores photos with an ad and returns them in order", async () => {
+    vi.stubEnv("ALERT_EMAILS", "");
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString("base64");
+    const id = await recordAd(db, churchId, { ...base, photos: [jpeg, jpeg] });
+    const [ad] = await withPhotos(db, [{ id }]);
+    expect(ad.photoIds).toHaveLength(2);
+    const p = await photoWithAd(db, ad.photoIds[0]);
+    expect(p?.status).toBe("pending");
+    expect(Buffer.compare(p!.data, Buffer.from(jpeg, "base64"))).toBe(0);
   });
 
   it("takes an ad down when removed", async () => {

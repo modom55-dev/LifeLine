@@ -1,6 +1,7 @@
 import { Megaphone, Check, Trash2, Mail, Phone, HandHeart } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { LoadingState, ErrorState } from "./Access";
+import { AdPhotos } from "@/components/WantAds";
 
 const LABELS: Record<string, string> = {
   job: "Jobs & positions",
@@ -51,6 +52,7 @@ export default function AdsAdmin() {
           {a.title}
           {a.price ? ` · ${a.price}` : ""}
         </h3>
+        <AdPhotos ids={a.photoIds} title={a.title} />
         <p>{a.details}</p>
         <div className="inbox-contact">
           <strong>{a.contactName}</strong>

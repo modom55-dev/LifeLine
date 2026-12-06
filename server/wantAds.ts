@@ -1,6 +1,6 @@
-import { and, count, desc, eq, gt, ne } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, ne } from "drizzle-orm";
 import { z } from "zod";
-import { outboundMessages, wantAds } from "../drizzle/schema";
+import { adPhotos, outboundMessages, wantAds } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 import { messagingConfig } from "./messaging";
 
@@ -18,6 +18,18 @@ export const AD_RULES = [
   "No gambling, get-rich-quick or pyramid schemes.",
   "Nothing hateful, crude or disrespectful.",
 ] as const;
+
+/** Shown on every Want Ads page and agreed to before posting. */
+export const AD_DISCLAIMER =
+  "Want Ads is a free community board for WholeLife members. Ads are posted by individuals, not by WholeLife Community Church. WholeLife does not sell, inspect, guarantee, or take part in any item, service, job, or transaction listed here, and is not responsible for any loss, injury, or dispute that results. Buyers and sellers deal directly with each other and at their own risk. Meet in a public place, never send money before you see an item, and report anything suspicious to the church office.";
+
+export const MAX_PHOTOS = 3;
+/** Base64 length cap per photo (about 600 KB of image). The app shrinks photos well below this. */
+const MAX_PHOTO_BASE64 = 820_000;
+const photo = z
+  .string()
+  .max(MAX_PHOTO_BASE64, "One of the photos is too large. Please try a different photo.")
+  .refine(v => /^\/9j\//.test(v), "Photos must be pictures from your phone or computer (JPEG).");
 
 export const AD_CATEGORIES = ["job", "looking", "sale", "service"] as const;
 export type AdCategory = (typeof AD_CATEGORIES)[number];
@@ -45,6 +57,10 @@ export const adInput = z
     contactPhone: phone,
     tithePledge: z.boolean(),
     rulesAgreed: z.literal(true, { message: "Please agree to the Want Ads guidelines." }),
+    disclaimerAgreed: z.literal(true, {
+      message: "Please confirm you understand that WholeLife is not part of any transaction.",
+    }),
+    photos: z.array(photo).max(MAX_PHOTOS, `You can add up to ${MAX_PHOTOS} photos.`).default([]),
     // Honeypot: real people never see or fill this field.
     website: z.string().max(200).optional(),
   })
@@ -76,6 +92,7 @@ function alertText(ad: AdInput, id: number) {
       "",
       ad.details,
       "",
+      ad.photos?.length ? `Photos: ${ad.photos.length} (view them on the approval page)` : "",
       `Approve or remove it: ${link}`,
     ]
       .filter(line => line !== "")
@@ -100,6 +117,15 @@ export async function recordAd(db: any, churchId: number, ad: AdInput, now = new
     createdAt: now,
   });
   const adId: number = result.insertId;
+  if (ad.photos?.length)
+    await db.insert(adPhotos).values(
+      ad.photos.map((b64, position) => ({
+        adId,
+        position,
+        data: Buffer.from(b64, "base64"),
+        createdAt: now,
+      }))
+    );
   const alert = alertText(ad, adId);
   const queue: (typeof outboundMessages.$inferInsert)[] = [];
   for (const to of messagingConfig.alertEmails)
@@ -169,4 +195,38 @@ export async function removeAd(db: any, churchId: number, id: number) {
     .update(wantAds)
     .set({ status: "removed" })
     .where(and(eq(wantAds.id, id), eq(wantAds.churchId, churchId)));
+}
+
+/** Photo ids for each ad, in order, so pages can show them. */
+export async function photoIdsFor(db: any, adIds: number[]) {
+  const map = new Map<number, number[]>();
+  if (!adIds.length) return map;
+  const rows = await db
+    .select({ id: adPhotos.id, adId: adPhotos.adId })
+    .from(adPhotos)
+    .where(inArray(adPhotos.adId, adIds))
+    .orderBy(asc(adPhotos.adId), asc(adPhotos.position));
+  for (const r of rows) map.set(r.adId, [...(map.get(r.adId) ?? []), r.id]);
+  return map;
+}
+
+export async function withPhotos<T extends { id: number }>(db: any, ads: T[]) {
+  const map = await photoIdsFor(db, ads.map(a => a.id));
+  return ads.map(a => ({ ...a, photoIds: map.get(a.id) ?? [] }));
+}
+
+/** One photo with the status of its ad, for the photo route's access check. */
+export async function photoWithAd(db: any, photoId: number) {
+  const [row] = await db
+    .select({
+      data: adPhotos.data,
+      churchId: wantAds.churchId,
+      status: wantAds.status,
+      expiresAt: wantAds.expiresAt,
+    })
+    .from(adPhotos)
+    .innerJoin(wantAds, eq(adPhotos.adId, wantAds.id))
+    .where(eq(adPhotos.id, photoId))
+    .limit(1);
+  return row ?? null;
 }

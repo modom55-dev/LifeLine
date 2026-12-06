@@ -9,6 +9,7 @@ import {
   timestamp,
   varchar,
   index,
+  customType,
 } from "drizzle-orm/mysql-core";
 import type { Bulletin } from "../shared/bulletin";
 
@@ -148,4 +149,24 @@ export const wantAds = mysqlTable(
     expiresAt: datetime("expiresAt", { mode: "date", fsp: 3 }),
   },
   table => [index("wantAds_church_status_idx").on(table.churchId, table.status)]
+);
+
+/** Binary image bytes (up to 16 MB per row; the app caps photos far smaller). */
+const mediumBlob = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType: () => "mediumblob",
+});
+
+/** Up to 3 compressed JPEG photos per Want Ad. Deleted with the ad. */
+export const adPhotos = mysqlTable(
+  "adPhotos",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    adId: int("adId")
+      .notNull()
+      .references(() => wantAds.id, { onDelete: "cascade" }),
+    position: int("position").notNull(),
+    data: mediumBlob("data").notNull(),
+    createdAt: datetime("createdAt", { mode: "date", fsp: 3 }).notNull(),
+  },
+  table => [index("adPhotos_ad_idx").on(table.adId)]
 );

@@ -4512,3 +4512,15 @@ textarea {
 .ad-rules ul { margin: 8px 0; padding-left: 20px; list-style: disc; }
 .ad-rules li { margin: 3px 0; }
 .ad-rules p { margin: 0; font-size: 14px; opacity: 0.8; }
+.ad-disclaimer { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.45; color: #475569; background: #f8fafc; border: 1px solid rgba(15, 23, 42, 0.1); border-radius: 8px; padding: 10px 12px; margin: 14px 0 0; }
+.ad-disclaimer svg { flex-shrink: 0; margin-top: 2px; }
+.ad-photos { display: flex; gap: 8px; overflow-x: auto; margin: 4px 0 10px; }
+.ad-photos img { width: 120px; height: 120px; object-fit: cover; border-radius: 8px; display: block; background: #eef2f7; }
+.ad-photo-picker .picker-label { display: block; font-weight: 600; margin-bottom: 6px; }
+.ad-photo-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.ad-thumb { position: relative; width: 88px; height: 88px; }
+.ad-thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
+.ad-thumb button { position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: #0f172a; color: #fff; display: grid; place-items: center; cursor: pointer; }
+.ad-add-photo { width: 88px; height: 88px; border: 2px dashed rgba(15, 23, 42, 0.25); border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; cursor: pointer; background: #fff; }
+.ad-add-photo input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.ad-add-photo { position: relative; }

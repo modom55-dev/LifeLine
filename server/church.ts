@@ -18,6 +18,10 @@ import {
   AD_CATEGORIES,
   AD_DAYS,
   AD_RULES,
+  AD_DISCLAIMER,
+  MAX_PHOTOS,
+  photoWithAd,
+  withPhotos,
   adInput,
   approveAd,
   CATEGORY_LABELS,
@@ -616,12 +620,15 @@ export const adsRouter = router({
     days: AD_DAYS,
     tithePercent: TITHE_PERCENT,
     rules: [...AD_RULES],
+    disclaimer: AD_DISCLAIMER,
+    maxPhotos: MAX_PHOTOS,
     categories: AD_CATEGORIES.map(value => ({ value, label: CATEGORY_LABELS[value] })),
   })),
   list: publicProcedure.query(async ({ ctx }) => {
     const church = await pilotChurch();
     if (!(await hasMemberAccess(ctx, church))) throw adsNotAvailable();
-    return listLiveAds(await database(), church.id);
+    const db = await database();
+    return withPhotos(db, await listLiveAds(db, church.id));
   }),
   submit: mutationProcedure
     .use(({ ctx, next }) => {
@@ -637,9 +644,10 @@ export const adsRouter = router({
       await recordAd(await database(), church.id, input);
       return { success: true as const };
     }),
-  queue: ownerProcedure.query(async ({ ctx }) =>
-    listAllAds(await database(), ctx.church.id)
-  ),
+  queue: ownerProcedure.query(async ({ ctx }) => {
+    const db = await database();
+    return withPhotos(db, await listAllAds(db, ctx.church.id));
+  }),
   pending: ownerProcedure.query(async ({ ctx }) =>
     pendingAdCount(await database(), ctx.church.id)
   ),
@@ -652,3 +660,18 @@ export const adsRouter = router({
     return { success: true as const };
   }),
 });
+
+/**
+ * Photo bytes for /api/ads/photo/:id. Members see photos of approved, unexpired ads;
+ * the owner also sees photos on ads waiting for approval.
+ */
+export async function adPhotoFor(ctx: TrpcContext, photoId: number) {
+  const church = await pilotChurch();
+  const row = await photoWithAd(await database(), photoId);
+  if (!row || row.churchId !== church.id) return null;
+  if (isOwner(ctx, church)) return row.status === "removed" ? null : row.data;
+  const live =
+    row.status === "approved" && row.expiresAt && new Date(row.expiresAt).getTime() > Date.now();
+  if (!live || !(await hasMemberAccess(ctx, church))) return null;
+  return row.data as Buffer;
+}
