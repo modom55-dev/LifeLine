@@ -3,7 +3,7 @@
 The iPhone and Android apps are Capacitor shells that open the live LifeLine site
 (`capacitor.config.ts` → `server.url`), so bulletin changes reach members without an app update.
 
-- App ID: `org.wholelifechurch.lifeline` · App name: WholeLife LifeLine
+- App ID: `org.wholelifechurch.lifeline` · Store name: WholeLife Community Church · Name on the phone: WholeLife Church
 - Privacy policy: `/privacy/` · Support: `/support/` (static pages in `client/public`)
 - The Capacitor CLI needs Node 24 or newer. The web server and Docker build still run on Node 22.
 

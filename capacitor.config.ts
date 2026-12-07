@@ -8,7 +8,7 @@ const appUrl =
 
 const config: CapacitorConfig = {
   appId: "org.wholelifechurch.lifeline",
-  appName: "WholeLife LifeLine",
+  appName: "WholeLife Church",
   webDir: "dist/public",
   server: {
     url: `${appUrl}/c/wholelife`,
