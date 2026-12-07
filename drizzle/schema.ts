@@ -147,6 +147,9 @@ export const wantAds = mysqlTable(
     createdAt: datetime("createdAt", { mode: "date", fsp: 3 }).notNull(),
     approvedAt: datetime("approvedAt", { mode: "date", fsp: 3 }),
     expiresAt: datetime("expiresAt", { mode: "date", fsp: 3 }),
+    /** Last time a member used "Report this ad". Cleared when the owner keeps the ad. */
+    reportedAt: datetime("reportedAt", { mode: "date", fsp: 3 }),
+    reportCount: int("reportCount").default(0).notNull(),
   },
   table => [index("wantAds_church_status_idx").on(table.churchId, table.status)]
 );
@@ -169,4 +172,38 @@ export const adPhotos = mysqlTable(
     createdAt: datetime("createdAt", { mode: "date", fsp: 3 }).notNull(),
   },
   table => [index("adPhotos_ad_idx").on(table.adId)]
+);
+
+/** Phones running the LifeLine app that allowed church alerts. Token only; no names. */
+export const pushDevices = mysqlTable(
+  "pushDevices",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    churchId: int("churchId")
+      .notNull()
+      .references(() => churches.id, { onDelete: "cascade" }),
+    token: varchar("token", { length: 255 }).notNull().unique(),
+    platform: mysqlEnum("platform", ["ios", "android"]).notNull(),
+    createdAt: datetime("createdAt", { mode: "date", fsp: 3 }).notNull(),
+    lastSeenAt: datetime("lastSeenAt", { mode: "date", fsp: 3 }).notNull(),
+  },
+  table => [index("pushDevices_church_idx").on(table.churchId)]
+);
+
+/** Alerts sent to the congregation's phones, newest first in the workspace. */
+export const pushAlerts = mysqlTable(
+  "pushAlerts",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    churchId: int("churchId")
+      .notNull()
+      .references(() => churches.id, { onDelete: "cascade" }),
+    title: varchar("title", { length: 80 }).notNull(),
+    body: varchar("body", { length: 240 }).notNull(),
+    sentBy: varchar("sentBy", { length: 254 }).notNull(),
+    delivered: int("delivered").default(0).notNull(),
+    failed: int("failed").default(0).notNull(),
+    createdAt: datetime("createdAt", { mode: "date", fsp: 3 }).notNull(),
+  },
+  table => [index("pushAlerts_church_idx").on(table.churchId)]
 );

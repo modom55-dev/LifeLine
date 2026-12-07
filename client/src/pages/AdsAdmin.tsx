@@ -1,4 +1,4 @@
-import { Megaphone, Check, Trash2, Mail, Phone, HandHeart } from "lucide-react";
+import { Megaphone, Check, Trash2, Mail, Phone, HandHeart, Flag } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { LoadingState, ErrorState } from "./Access";
 import { AdPhotos } from "@/components/WantAds";
@@ -28,6 +28,7 @@ export default function AdsAdmin() {
   };
   const approve = trpc.ads.approve.useMutation({ onSuccess: refresh });
   const remove = trpc.ads.remove.useMutation({ onSuccess: refresh });
+  const keep = trpc.ads.keep.useMutation({ onSuccess: refresh });
   if (query.isLoading) return <LoadingState />;
   if (query.error)
     return <ErrorState message={query.error.message} retry={() => query.refetch()} />;
@@ -37,13 +38,19 @@ export default function AdsAdmin() {
   const live = ads.filter(
     (a: any) => a.status === "approved" && a.expiresAt && new Date(a.expiresAt).getTime() > now
   );
-  const busy = approve.isPending || remove.isPending;
+  const reported = live.filter((a: any) => a.reportedAt);
+  const busy = approve.isPending || remove.isPending || keep.isPending;
 
   const row = (a: any, isPending: boolean) => (
     <article key={a.id} className={`inbox-card ${isPending ? "unread" : ""}`}>
       <div className="inbox-detail">
         <p className="inbox-tags">
           <span className="tag">{LABELS[a.category]}</span>
+          {!isPending && a.reportedAt && (
+            <span className="tag reported-tag">
+              <Flag size={12} /> Reported {a.reportCount > 1 ? `${a.reportCount} times` : ""}
+            </span>
+          )}
           <span className="inbox-when">
             {isPending ? `Sent ${when(a.createdAt)}` : `Showing until ${when(a.expiresAt)}`}
           </span>
@@ -83,6 +90,15 @@ export default function AdsAdmin() {
               <Check size={16} /> Approve and show
             </button>
           )}
+          {!isPending && a.reportedAt && (
+            <button
+              className="button primary"
+              disabled={busy}
+              onClick={() => keep.mutate({ id: a.id })}
+            >
+              <Check size={16} /> Keep it up
+            </button>
+          )}
           <button
             className="button secondary"
             disabled={busy}
@@ -112,6 +128,15 @@ export default function AdsAdmin() {
           </p>
         </div>
       </div>
+      {reported.length > 0 && (
+        <>
+          <h2 className="ad-admin-heading">Reported by members ({reported.length})</h2>
+          <p className="fine-print">
+            These ads are still showing. Keep them up, or take them down.
+          </p>
+          <div className="card-inbox">{reported.map((a: any) => row(a, false))}</div>
+        </>
+      )}
       <h2 className="ad-admin-heading">Waiting for approval ({pending.length})</h2>
       {pending.length === 0 ? (
         <section className="empty-state">

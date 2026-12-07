@@ -17,6 +17,7 @@ import {
   ImagePlus,
   X,
   Scale,
+  Flag,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { shrinkPhoto } from "@/lib/shrinkPhoto";
@@ -371,6 +372,72 @@ function PostForm({ givingUrl, percent, rules, disclaimer, maxPhotos, onDone }: 
   );
 }
 
+const DEFAULT_REPORT_REASONS = [
+  "Breaks the Want Ads guidelines",
+  "Looks like a scam",
+  "Offensive or inappropriate",
+  "Something else",
+];
+
+/** "Report this ad": a member flags an ad; church leaders are alerted to review it. */
+function ReportAd({ id, reasons }: { id: number; reasons: string[] }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [note, setNote] = useState("");
+  const report = trpc.ads.report.useMutation();
+  if (report.isSuccess)
+    return (
+      <p className="ad-report-done" role="status">
+        <Check size={16} /> Thank you. Church leaders will review this ad.
+      </p>
+    );
+  if (!open)
+    return (
+      <button type="button" className="ad-report-link" onClick={() => setOpen(true)}>
+        <Flag size={14} /> Report this ad
+      </button>
+    );
+  return (
+    <form
+      className="ad-report"
+      onSubmit={e => {
+        e.preventDefault();
+        if (!reason) return;
+        report.mutate({ id, reason: reason as any, note });
+      }}
+    >
+      <fieldset>
+        <legend>What's wrong with this ad?</legend>
+        {reasons.map(r => (
+          <label key={r} className="ad-report-choice">
+            <input
+              type="radio"
+              name={`report-${id}`}
+              value={r}
+              checked={reason === r}
+              onChange={() => setReason(r)}
+            />
+            {r}
+          </label>
+        ))}
+      </fieldset>
+      <label className="ad-report-note">
+        Anything else we should know? (optional)
+        <textarea value={note} maxLength={500} rows={2} onChange={e => setNote(e.target.value)} />
+      </label>
+      {report.error && <p className="connection-error" role="alert">{report.error.message}</p>}
+      <div className="ad-report-actions">
+        <button type="submit" className="button primary" disabled={!reason || report.isPending}>
+          {report.isPending ? <Loader2 size={16} className="spin" /> : <Send size={16} />} Send report
+        </button>
+        <button type="button" className="button secondary" onClick={() => setOpen(false)}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
 export default function WantAds({ givingUrl }: { givingUrl?: string }) {
   const options = trpc.ads.options.useQuery();
   const list = trpc.ads.list.useQuery();
@@ -381,6 +448,7 @@ export default function WantAds({ givingUrl }: { givingUrl?: string }) {
   const rules = options.data?.rules ?? DEFAULT_RULES;
   const disclaimer = options.data?.disclaimer ?? DEFAULT_DISCLAIMER;
   const maxPhotos = options.data?.maxPhotos ?? 3;
+  const reportReasons = options.data?.reportReasons ?? DEFAULT_REPORT_REASONS;
   const ads = (list.data ?? []).filter((a: any) => filter === "all" || a.category === filter);
 
   return (
@@ -470,6 +538,7 @@ export default function WantAds({ givingUrl }: { givingUrl?: string }) {
                       )}
                     </div>
                     {a.category === "sale" && <TitheNote givingUrl={givingUrl} percent={percent} />}
+                    <ReportAd id={a.id} reasons={reportReasons} />
                   </article>
                 );
               })}

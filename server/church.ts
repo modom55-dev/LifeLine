@@ -30,6 +30,10 @@ import {
   pendingAdCount,
   recordAd,
   removeAd,
+  reportAd,
+  reportInput,
+  clearAdReport,
+  REPORT_REASONS,
   TITHE_PERCENT,
   WANT_ADS_LABEL,
 } from "./wantAds";
@@ -622,6 +626,7 @@ export const adsRouter = router({
     rules: [...AD_RULES],
     disclaimer: AD_DISCLAIMER,
     maxPhotos: MAX_PHOTOS,
+    reportReasons: [...REPORT_REASONS],
     categories: AD_CATEGORIES.map(value => ({ value, label: CATEGORY_LABELS[value] })),
   })),
   list: publicProcedure.query(async ({ ctx }) => {
@@ -657,6 +662,23 @@ export const adsRouter = router({
   }),
   remove: ownerMutation.input(adId).mutation(async ({ ctx, input }) => {
     await removeAd(await database(), ctx.church.id, input.id);
+    return { success: true as const };
+  }),
+  report: mutationProcedure
+    .use(({ ctx, next }) => {
+      limitAttempt(ctx, "ad");
+      return next();
+    })
+    .input(reportInput)
+    .mutation(async ({ ctx, input }) => {
+      const church = await pilotChurch();
+      if (!(await hasMemberAccess(ctx, church))) throw adsNotAvailable();
+      await reportAd(await database(), church.id, input);
+      // Same answer either way, so the endpoint can't be used to probe ads.
+      return { success: true as const };
+    }),
+  keep: ownerMutation.input(adId).mutation(async ({ ctx, input }) => {
+    await clearAdReport(await database(), ctx.church.id, input.id);
     return { success: true as const };
   }),
 });

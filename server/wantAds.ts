@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gt, inArray, ne } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { adPhotos, outboundMessages, wantAds } from "../drizzle/schema";
 import { ENV } from "./_core/env";
@@ -194,6 +194,77 @@ export async function removeAd(db: any, churchId: number, id: number) {
   await db
     .update(wantAds)
     .set({ status: "removed" })
+    .where(and(eq(wantAds.id, id), eq(wantAds.churchId, churchId)));
+}
+
+export const REPORT_REASONS = [
+  "Breaks the Want Ads guidelines",
+  "Looks like a scam",
+  "Offensive or inappropriate",
+  "Something else",
+] as const;
+export const reportInput = z.object({
+  id: z.number().int().positive(),
+  reason: z.enum(REPORT_REASONS),
+  note: z.string().trim().max(500).default(""),
+});
+
+/**
+ * A member flags a live ad. The ad stays up until the owner decides, but the
+ * team is alerted right away by email and text with a link to review it.
+ * Returns false when the ad is not live (already removed or expired).
+ */
+export async function reportAd(
+  db: any,
+  churchId: number,
+  input: z.infer<typeof reportInput>,
+  now = new Date()
+) {
+  const [ad] = await db
+    .select({ id: wantAds.id, title: wantAds.title, contactName: wantAds.contactName })
+    .from(wantAds)
+    .where(
+      and(
+        eq(wantAds.id, input.id),
+        eq(wantAds.churchId, churchId),
+        eq(wantAds.status, "approved"),
+        gt(wantAds.expiresAt, now)
+      )
+    )
+    .limit(1);
+  if (!ad) return false;
+  await db
+    .update(wantAds)
+    .set({ reportedAt: now, reportCount: sql`${wantAds.reportCount} + 1` })
+    .where(eq(wantAds.id, ad.id));
+  const link = ENV.appUrl ? `${ENV.appUrl}/admin/ads` : "LifeLine → Want Ads";
+  const subject = `${WANT_ADS_LABEL} report: ${ad.title}`;
+  const email = [
+    `A member reported a ${WANT_ADS_LABEL} post on LifeLine (#${ad.id}). It is still showing until you decide.`,
+    "",
+    `Ad: ${ad.title} (posted by ${ad.contactName})`,
+    `Reason: ${input.reason}`,
+    input.note ? `Note: ${input.note}` : "",
+    "",
+    `Keep it or remove it: ${link}`,
+  ]
+    .filter(line => line !== "")
+    .join("\n");
+  const text = `LifeLine: A ${WANT_ADS_LABEL} post was reported (${input.reason}): "${ad.title}". ${link}`;
+  const queue: (typeof outboundMessages.$inferInsert)[] = [];
+  for (const to of messagingConfig.alertEmails)
+    queue.push({ channel: "email", kind: "ad_report", recipient: to, subject, body: email, sendAfter: now, createdAt: now });
+  for (const to of messagingConfig.alertPhones)
+    queue.push({ channel: "sms", kind: "ad_report", recipient: to, body: text, sendAfter: now, createdAt: now });
+  if (queue.length) await db.insert(outboundMessages).values(queue);
+  return true;
+}
+
+/** Owner reviewed a reported ad and decided to keep it. */
+export async function clearAdReport(db: any, churchId: number, id: number) {
+  await db
+    .update(wantAds)
+    .set({ reportedAt: null })
     .where(and(eq(wantAds.id, id), eq(wantAds.churchId, churchId)));
 }
 

@@ -43,6 +43,13 @@
       "when": 1796524635723,
       "tag": "0005_ad_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1796665153073,
+      "tag": "0006_push_and_reports",
+      "breakpoints": true
     }
   ]
 }
