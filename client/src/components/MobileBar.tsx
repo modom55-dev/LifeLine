@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { isNativeApp } from "@/lib/native";
 import { HandHeart, MonitorPlay, HeartHandshake, NotebookPen, Megaphone, X, Share, SquarePlus } from "lucide-react";
 
 /** Phone-only bar fixed to the bottom of the screen: Give · Watch · Connect · Notes. */
@@ -50,6 +51,7 @@ export function HomeScreenTip() {
       const standalone =
         window.matchMedia("(display-mode: standalone)").matches ||
         (navigator as unknown as { standalone?: boolean }).standalone === true;
+      if (isNativeApp()) return setShow(false);
       const phone = window.matchMedia("(max-width: 720px)").matches;
       const dismissed = localStorage.getItem(TIP_KEY) === "1";
       setIos(/iPhone|iPad|iPod/i.test(navigator.userAgent));

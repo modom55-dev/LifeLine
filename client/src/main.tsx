@@ -5,6 +5,7 @@ import { httpBatchLink } from "@trpc/client";
 import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 import App from "./App";
+import { installExternalLinkHandler } from "./lib/native";
 import "@fontsource-variable/montserrat";
 import "@fontsource-variable/inter";
 import "./index.css";
@@ -36,6 +37,7 @@ const trpcClient = trpc.createClient({
     }),
   ],
 });
+installExternalLinkHandler();
 createRoot(document.getElementById("root")!).render(
   <trpc.Provider client={trpcClient} queryClient={queryClient}>
     <QueryClientProvider client={queryClient}>

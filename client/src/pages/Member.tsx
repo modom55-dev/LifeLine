@@ -1,4 +1,6 @@
-import { ArrowLeft, LockKeyhole, LogOut, HeartHandshake, Newspaper } from "lucide-react";
+import { ArrowLeft, LockKeyhole, LogOut, HeartHandshake, Newspaper, Share2 } from "lucide-react";
+import { toast } from "sonner";
+import { shareLifeLine } from "@/lib/native";
 import { Link, useLocation } from "wouter";
 import ChurchReference from "@/components/ChurchReference";
 import Brand from "@/components/Brand";
@@ -76,6 +78,17 @@ export default function Member() {
               <Link href="/c/wholelife/newsletter" className="button primary newsletter-open">
                 <Newspaper size={18} /> Read the newsletter
               </Link>
+              <button
+                type="button"
+                className="button secondary share-lifeline"
+                onClick={async () => {
+                  const result = await shareLifeLine();
+                  if (result === "copied") toast.success("LifeLine link copied");
+                  if (result === "failed") toast.error("Sharing isn’t available here.");
+                }}
+              >
+                <Share2 size={18} /> Share LifeLine
+              </button>
             </div>
             <BulletinView bulletin={d.bulletin} church={d.church} notes />
             <ConnectionCardForm />

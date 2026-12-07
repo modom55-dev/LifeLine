@@ -16,10 +16,12 @@ pnpm mobile:android   # opens Android Studio → Build → Generate Signed App B
 ```
 
 ## Still to do before submitting
-1. App icons and splash screens from a 1024×1024 source (`npx @capacitor/assets generate`).
+1. ~~App icons and splash screens~~ Done: sources in `assets/`; regenerate with
+   `npx @capacitor/assets generate --iconBackgroundColor '#ffffff' --iconBackgroundColorDark '#0b2c4d' --splashBackgroundColor '#ffffff' --splashBackgroundColorDark '#0b2c4d'`.
 2. Push notifications: create the Firebase project, add `google-services.json` (Android) and
    `GoogleService-Info.plist` + an APNs key (iOS), store device tokens on the server, and add a
    "Send alert" panel to the owner workspace.
-3. Open giving and livestream links with `@capacitor/browser`; native share with `@capacitor/share`.
-4. Turn off the pilot restriction and remove sample-data labels before the public release.
-5. A reviewer path: Apple and Google must be able to open the member view without an invitation.
+3. ~~Giving/livestream links and sharing~~ Done: `client/src/lib/native.ts` opens off-site links in the
+   in-app browser and powers the "Share LifeLine" button. Native-only paths are inert on the web.
+4. ~~Pilot restriction / reviewer path~~ Done: LifeLine is launched, so the member view opens without
+   an invitation for members and store reviewers alike.
