@@ -1,6 +1,7 @@
 import { ArrowLeft, LockKeyhole, LogOut, HeartHandshake, Newspaper, Share2 } from "lucide-react";
 import { toast } from "sonner";
-import { shareLifeLine } from "@/lib/native";
+import { setupPushAlerts, shareLifeLine } from "@/lib/native";
+import { useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import ChurchReference from "@/components/ChurchReference";
 import Brand from "@/components/Brand";
@@ -18,6 +19,17 @@ export default function Member() {
     enabled: !!status.data?.hasMemberAccess,
   });
   const utils = trpc.useUtils();
+  const pushConfig = trpc.push.config.useQuery(undefined, { staleTime: Infinity });
+  const registerPush = trpc.push.register.useMutation();
+  const pushOn = pushConfig.data?.registration === true;
+  useEffect(() => {
+    if (!pushOn) return;
+    setupPushAlerts(input => registerPush.mutate(input)).catch(() => {
+      /* Alerts are optional; the app works without them. */
+    });
+    // Run once when alerts are switched on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pushOn]);
   const leave = trpc.pilot.leave.useMutation({
     onSuccess: async () => {
       await utils.pilot.status.invalidate();

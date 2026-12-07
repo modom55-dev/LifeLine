@@ -6,6 +6,7 @@ import Member from "./pages/Member";
 import Newsletter from "./pages/Newsletter";
 import Access from "./pages/Access";
 import NotFound from "./pages/NotFound";
+import { AlertsPage } from "./pages/Alerts";
 
 export default function App() {
   return (
@@ -18,6 +19,7 @@ export default function App() {
         <Route path="/c/wholelife/newsletter" component={Newsletter} />
         <Route path="/c/wholelife" component={Member} />
         <Route path="/access" component={Access} />
+        <Route path="/alerts" component={AlertsPage} />
         <Route path="/404" component={NotFound} />
         <Route component={NotFound} />
       </Switch>

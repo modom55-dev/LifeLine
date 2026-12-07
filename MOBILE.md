@@ -18,9 +18,14 @@ pnpm mobile:android   # opens Android Studio → Build → Generate Signed App B
 ## Still to do before submitting
 1. ~~App icons and splash screens~~ Done: sources in `assets/`; regenerate with
    `npx @capacitor/assets generate --iconBackgroundColor '#ffffff' --iconBackgroundColorDark '#0b2c4d' --splashBackgroundColor '#ffffff' --splashBackgroundColorDark '#0b2c4d'`.
-2. Push notifications: create the Firebase project, add `google-services.json` (Android) and
-   `GoogleService-Info.plist` + an APNs key (iOS), store device tokens on the server, and add a
-   "Send alert" panel to the owner workspace.
+2. Push alerts: code is in place ("Send an alert" in the workspace and at `/alerts`). To switch on:
+   - Android: create the Firebase project, add `android/app/google-services.json`, and set Railway
+     `FIREBASE_SERVICE_ACCOUNT` (service-account JSON, raw or base64).
+   - iPhone (sent straight to Apple, no Firebase): after Apple enrollment create an APNs key and set
+     `APNS_KEY` (the .p8 contents), `APNS_KEY_ID`, `APNS_TEAM_ID` (`APNS_ENV=sandbox` only for Xcode test builds).
+   - `ALERT_SENDER_EMAILS` = extra Google accounts allowed to send (e.g. the church administrator).
+   - Set `PUSH_REGISTRATION=on` only once the store builds include `google-services.json`;
+     until then the apps never ask for alert permission (Android would crash registering without it).
 3. ~~Giving/livestream links and sharing~~ Done: `client/src/lib/native.ts` opens off-site links in the
    in-app browser and powers the "Share LifeLine" button. Native-only paths are inert on the web.
 4. ~~Pilot restriction / reviewer path~~ Done: LifeLine is launched, so the member view opens without

@@ -38,6 +38,15 @@ import {
   WANT_ADS_LABEL,
 } from "./wantAds";
 import { loadWeekFromSheet, SheetImportError, teamSheetId } from "./sheetImport";
+import {
+  alertInput,
+  deviceCounts,
+  pushConfig,
+  recentAlerts,
+  registerInput,
+  saveDevice,
+  sendAlert,
+} from "./push";
 import { getDb } from "./db";
 import type { TrpcContext } from "./_core/context";
 import { ENV } from "./_core/env";
@@ -161,7 +170,7 @@ function requireMutationHeader(ctx: TrpcContext) {
 const rateBuckets = new Map<string, { attempts: number; expires: number }>();
 const RATE_WINDOW = 15 * 60 * 1000;
 const MAX_BUCKETS = 1000;
-function limitAttempt(ctx: TrpcContext, operation: "claim" | "redeem" | "card" | "ad") {
+function limitAttempt(ctx: TrpcContext, operation: "claim" | "redeem" | "card" | "ad" | "push") {
   const now = Date.now();
   for (const [key, value] of rateBuckets)
     if (value.expires <= now) rateBuckets.delete(key);
@@ -176,7 +185,7 @@ function limitAttempt(ctx: TrpcContext, operation: "claim" | "redeem" | "card" |
     rateBuckets.set(key, bucket);
   }
   bucket.attempts += 1;
-  const limit = operation === "claim" ? 10 : operation === "card" || operation === "ad" ? 5 : 20;
+  const limit = operation === "claim" ? 10 : operation === "card" || operation === "ad" ? 5 : operation === "push" ? 30 : 20;
   if (bucket.attempts > limit) {
     throw new TRPCError({
       code: "TOO_MANY_REQUESTS",
@@ -697,3 +706,66 @@ export async function adPhotoFor(ctx: TrpcContext, photoId: number) {
   if (!live || !(await hasMemberAccess(ctx, church))) return null;
   return row.data as Buffer;
 }
+
+/** Owner, or a Google-verified address listed in ALERT_SENDER_EMAILS (e.g. the church administrator). */
+async function canSendAlerts(ctx: TrpcContext, church: ChurchRow) {
+  if (isOwner(ctx, church)) return true;
+  const email = ctx.user?.email?.toLowerCase() ?? "";
+  return Boolean(
+    email &&
+      ctx.user &&
+      ctx.user.id > 0 &&
+      ctx.user.loginMethod === "google" &&
+      pushConfig.senderEmails.includes(email)
+  );
+}
+const senderProcedure = protectedProcedure.use(async ({ ctx, next }) => {
+  const church = await pilotChurch();
+  if (!(await canSendAlerts(ctx, church)))
+    throw new TRPCError({ code: "FORBIDDEN", message: "Only church leaders can send alerts." });
+  return next({ ctx: { ...ctx, church } });
+});
+
+export const pushRouter = router({
+  /** Tells the phone app whether to ask members for alert permission. */
+  config: publicProcedure.query(() => ({ registration: pushConfig.registration })),
+  register: mutationProcedure
+    .use(({ ctx, next }) => {
+      limitAttempt(ctx, "push");
+      return next();
+    })
+    .input(registerInput)
+    .mutation(async ({ input }) => {
+      const church = await pilotChurch();
+      if (!pushConfig.registration) return { success: false as const };
+      await saveDevice(await database(), church.id, input);
+      return { success: true as const };
+    }),
+  status: senderProcedure.query(async ({ ctx }) => {
+    const db = await database();
+    return {
+      androidReady: pushConfig.androidReady,
+      iosReady: pushConfig.iosReady,
+      registration: pushConfig.registration,
+      devices: await deviceCounts(db, ctx.church.id),
+      recent: await recentAlerts(db, ctx.church.id),
+      isOwner: isOwner(ctx, ctx.church),
+    };
+  }),
+  send: senderProcedure
+    .use(({ ctx, next }) => {
+      requireMutationHeader(ctx);
+      return next();
+    })
+    .input(alertInput)
+    .mutation(async ({ ctx, input }) => {
+      if (!pushConfig.androidReady && !pushConfig.iosReady)
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "Alerts aren't set up yet. The Firebase and Apple keys still need to be added.",
+        });
+      const link = `${ENV.appUrl}/c/wholelife`;
+      const who = ctx.user.email || ctx.user.name || "church leader";
+      return sendAlert(await database(), ctx.church.id, input, who, link);
+    }),
+});

@@ -22,6 +22,7 @@ import {
   Inbox,
   Megaphone,
   Globe2,
+  BellRing,
 } from "lucide-react";
 import { useState } from "react";
 import ChurchReference, {
@@ -38,6 +39,7 @@ import Sharing from "./Sharing";
 import PilotAccess from "./PilotAccess";
 import Cards from "./Cards";
 import AdsAdmin from "./AdsAdmin";
+import Alerts from "./Alerts";
 import Access, { LoadingState, ErrorState } from "./Access";
 
 const navigation = [
@@ -45,6 +47,7 @@ const navigation = [
   { path: "/admin/editor", label: "Weekly bulletin", icon: FileText },
   { path: "/admin/cards", label: "Connection cards", icon: Inbox },
   { path: "/admin/ads", label: "Want Ads", icon: Megaphone },
+  { path: "/admin/alerts", label: "Send an alert", icon: BellRing },
   { path: "/admin/share", label: "Sharing & QR code", icon: QrCode },
   { path: "/admin/access", label: "Access", icon: ShieldCheck },
 ];
@@ -549,6 +552,8 @@ export default function Workspace() {
             <Cards />
           ) : section === "ads" ? (
             <AdsAdmin />
+          ) : section === "alerts" ? (
+            <Alerts />
           ) : section === "access" ? (
             <PilotAccess />
           ) : section === "guide" ? (

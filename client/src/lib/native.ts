@@ -73,3 +73,30 @@ export async function shareLifeLine(): Promise<"shared" | "copied" | "cancelled"
     return "failed";
   }
 }
+
+/**
+ * Inside the phone app: ask once for alert permission, then send the phone's
+ * alert token to LifeLine. Tapping an alert opens the bulletin. Does nothing
+ * in a normal browser, or until the church turns alerts on.
+ */
+export async function setupPushAlerts(save: (input: { platform: "ios" | "android"; token: string }) => void) {
+  if (!isNativeApp()) return;
+  const platform = Capacitor.getPlatform();
+  if (platform !== "ios" && platform !== "android") return;
+  const { PushNotifications } = await import("@capacitor/push-notifications");
+  await PushNotifications.removeAllListeners();
+  await PushNotifications.addListener("registration", token => save({ platform, token: token.value }));
+  await PushNotifications.addListener("pushNotificationActionPerformed", action => {
+    const link = (action.notification.data as { link?: string } | undefined)?.link;
+    try {
+      const url = new URL(link ?? "/c/wholelife", window.location.href);
+      if (url.origin === window.location.origin) window.location.href = url.href;
+    } catch {
+      /* ignore bad links */
+    }
+  });
+  let status = await PushNotifications.checkPermissions();
+  if (status.receive === "prompt" || status.receive === "prompt-with-rationale")
+    status = await PushNotifications.requestPermissions();
+  if (status.receive === "granted") await PushNotifications.register();
+}
