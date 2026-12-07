@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { CHURCH_SLUG } from "@shared/bulletin";
 import { appSettings, churchBulletins, churches } from "../drizzle/schema";
 import { saveDraft } from "./church";
@@ -23,8 +23,8 @@ async function putSetting(db: any, name: string, value: string) {
 
 /**
  * Friday from 1 PM (church time) through Saturday: load the upcoming Sunday's
- * tab into the draft once. Never publishes, and never overwrites a draft the
- * owner has already started for that Sunday.
+ * tab into the draft once and publish it. Never overwrites a draft the
+ * owner has already started for that Sunday. Publishes what it loads.
  */
 export async function autoloadFromSheet(now = new Date()) {
   const clock = churchClock(now);
@@ -49,8 +49,20 @@ export async function autoloadFromSheet(now = new Date()) {
   }
   const { bulletin } = await loadWeekFromSheet(sunday);
   await saveDraft(db, church, bulletin, record.revision);
+  // Publish it too (Bishop Odom, Dec 6 2026): the home page goes live on its own every Saturday.
+  const [saved] = await db
+    .select()
+    .from(churchBulletins)
+    .where(eq(churchBulletins.churchId, church.id))
+    .limit(1);
+  if (saved) {
+    await db
+      .update(churchBulletins)
+      .set({ published: saved.draft, publishedAt: new Date(), revision: saved.revision + 1 })
+      .where(and(eq(churchBulletins.churchId, church.id), eq(churchBulletins.revision, saved.revision)));
+  }
   await putSetting(db, AUTOLOAD_KEY, sunday);
-  console.log(`[worker] Loaded ${sunday} from the team sheet into the draft.`);
+  console.log(`[worker] Loaded ${sunday} from the team sheet and published it.`);
   return "loaded";
 }
 
