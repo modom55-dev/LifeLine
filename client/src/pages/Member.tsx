@@ -100,7 +100,10 @@ export default function Member() {
       </main>
       <footer className="member-page-footer no-print">
         Made for community. Built with care.{" "}
-        <span>LifeLine · Powered by The O Factor</span>
+        <span>LifeLine · Powered by The O Factor</span>{" "}
+        <span>
+          <a href="/privacy/">Privacy</a> · <a href="/support/">Support</a>
+        </span>
       </footer>
     </div>
   );
