@@ -218,9 +218,7 @@
       "</ul></div></section>";
 
     h += '<section class="card schedule"><div class="eyebrow">This Week at WholeLife</div><h2>Join Us</h2>' +
-      "<div><b>Tue &amp; Thu · 7:00 AM</b>Morning Manna · Facebook, Instagram &amp; YouTube</div>" +
-      "<div><b>Wed · 7:00 PM</b>Corporate Prayer · Sanctuary</div>" +
-      "<div><b>Sun · 11:00 AM</b>Sunday Worship · 105 Church Street, Totowa</div>" +
+      (d.schedule || []).map(function (x) { return "<div><b>" + esc(x.when) + "</b>" + esc(x.what) + "</div>"; }).join("") +
       '<p class="sign" style="margin-top:14px">With love,<br>Bishop Michael H. Odom, Sr.</p></section>';
 
     h += '<p class="foot">WholeLife Community Church · 105 Church Street, Totowa, NJ<br>Connecting the Church Beyond Sunday.</p>';

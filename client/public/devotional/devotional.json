@@ -107,5 +107,19 @@
       ]
     }
   ],
-  "guestNote": "New with us? Please fill out a **Connection Card**, and join us right after service at the **Afterglow Fellowship** to talk, pray, and get connected."
+  "guestNote": "New with us? Please fill out a **Connection Card**, and join us right after service at the **Afterglow Fellowship** to talk, pray, and get connected.",
+  "schedule": [
+    {
+      "when": "Tue & Thu · 7:00 AM",
+      "what": "Morning Manna · Facebook, Instagram & YouTube"
+    },
+    {
+      "when": "Wed · 7:00 PM",
+      "what": "Corporate Prayer · Sanctuary"
+    },
+    {
+      "when": "Sun · 11:00 AM",
+      "what": "Sunday Worship · 105 Church Street, Totowa"
+    }
+  ]
 }
