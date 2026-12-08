@@ -4553,3 +4553,9 @@ textarea {
 .alert-confirm { padding: 14px; border-radius: 10px; background: #fff8e6; border: 1px solid #f2d38a; }
 .alert-confirm p { margin: 0 0 10px; }
 .alerts-standalone { max-width: 760px; margin: 0 auto; }
+
+/* Prayer Line */
+.prayer-card.is-done { opacity: 0.75; }
+.prayer-card h3 a { color: inherit; text-decoration: none; }
+.prayer-body { white-space: pre-wrap; font-size: 17px; line-height: 1.5; }
+.prayer-audio { width: 100%; max-width: 420px; margin: 6px 0 10px; }

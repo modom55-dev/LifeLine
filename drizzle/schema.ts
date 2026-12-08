@@ -207,3 +207,26 @@ export const pushAlerts = mysqlTable(
   },
   table => [index("pushAlerts_church_idx").on(table.churchId)]
 );
+
+/** Texts and voicemails sent to the church prayer line, (866) 655-PRAY. Seen only by church leaders. */
+export const prayerMessages = mysqlTable(
+  "prayerMessages",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    churchId: int("churchId")
+      .notNull()
+      .references(() => churches.id, { onDelete: "cascade" }),
+    kind: mysqlEnum("kind", ["text", "voicemail"]).notNull(),
+    fromNumber: varchar("fromNumber", { length: 32 }).notNull(),
+    body: text("body"),
+    callSid: varchar("callSid", { length: 64 }),
+    recordingUrl: varchar("recordingUrl", { length: 500 }),
+    recordingSeconds: int("recordingSeconds"),
+    status: mysqlEnum("status", ["new", "prayed"]).default("new").notNull(),
+    createdAt: datetime("createdAt", { mode: "date", fsp: 3 }).notNull(),
+  },
+  table => [
+    index("prayerMessages_church_idx").on(table.churchId, table.createdAt),
+    index("prayerMessages_call_idx").on(table.callSid),
+  ]
+);

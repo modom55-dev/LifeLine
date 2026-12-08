@@ -7,7 +7,8 @@ import { ensureSessionSecret } from "./sessionSecret";
 import { startWorker } from "../worker";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
-import { adPhotoFor } from "../church";
+import { adPhotoFor, prayerLineDeps, prayerRecordingFor } from "../church";
+import { registerPrayerLineRoutes } from "../prayerLine";
 import { serveStatic, setupVite } from "./vite";
 
 async function startServer() {
@@ -50,6 +51,17 @@ async function startServer() {
       res.send(data);
     } catch {
       res.status(404).end();
+    }
+  });
+  registerPrayerLineRoutes(app, prayerLineDeps);
+  app.get("/api/prayer/recording/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) return res.status(404).end();
+    try {
+      const ctx = await createContext({ req, res } as any);
+      await prayerRecordingFor(ctx, id, res);
+    } catch {
+      if (!res.headersSent) res.status(404).end();
     }
   });
   registerOAuthRoutes(app);

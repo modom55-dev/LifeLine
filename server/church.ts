@@ -38,6 +38,9 @@ import {
   WANT_ADS_LABEL,
 } from "./wantAds";
 import { loadWeekFromSheet, SheetImportError, teamSheetId } from "./sheetImport";
+import { listPrayerMessages, streamRecording } from "./prayerLine";
+import { prayerMessages } from "../drizzle/schema";
+import type { Response } from "express";
 import {
   alertInput,
   deviceCounts,
@@ -769,3 +772,33 @@ export const pushRouter = router({
       return sendAlert(await database(), ctx.church.id, input, who, link);
     }),
 });
+
+/** Used by the Twilio prayer-line routes (no user session there). */
+export const prayerLineDeps = {
+  database,
+  churchId: async () => (await pilotChurch()).id,
+};
+
+export const prayerRouter = router({
+  list: senderProcedure.query(async ({ ctx }) => listPrayerMessages(await database(), ctx.church.id)),
+  setStatus: senderProcedure
+    .use(({ ctx, next }) => {
+      requireMutationHeader(ctx);
+      return next();
+    })
+    .input(z.object({ id: z.number().int().positive(), status: z.enum(["new", "prayed"]) }))
+    .mutation(async ({ ctx, input }) => {
+      await (await database())
+        .update(prayerMessages)
+        .set({ status: input.status })
+        .where(and(eq(prayerMessages.id, input.id), eq(prayerMessages.churchId, ctx.church.id)));
+      return { success: true as const };
+    }),
+});
+
+/** Voicemail audio for a signed-in leader (owner or approved alert sender). */
+export async function prayerRecordingFor(ctx: TrpcContext, id: number, res: Response) {
+  const church = await pilotChurch();
+  if (!ctx.user || !(await canSendAlerts(ctx, church))) return res.status(404).end();
+  return streamRecording(await database(), church.id, id, res);
+}

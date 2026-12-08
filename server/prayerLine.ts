@@ -1,0 +1,247 @@
+import crypto from "node:crypto";
+import type { Express, Request, Response } from "express";
+import { and, desc, eq, gt, count } from "drizzle-orm";
+import { outboundMessages, prayerMessages } from "../drizzle/schema";
+import { ENV } from "./_core/env";
+import { messagingConfig } from "./messaging";
+
+/**
+ * The church prayer line, (866) 655-PRAY.
+ * Texts: saved, forwarded to the team (ALERT_PHONES / ALERT_EMAILS), and answered with a short thank-you.
+ * Calls: a greeting, then up to 2 minutes of voicemail; the team gets a text and email with a link.
+ * Twilio calls these routes; every request is checked against Twilio's signature.
+ */
+export const PRAYER_LINE_DISPLAY = "(866) 655-PRAY";
+export const PRAYER_LINE_NUMBER = "+18666557729";
+
+const AUTO_REPLY =
+  "Thank you for reaching out to WholeLife Community Church. Your prayer request was received, and we are praying with you. In an emergency, call 911. Reply STOP to opt out.";
+const TEAM_REPLY =
+  "This is the WholeLife prayer line. To answer someone, text or call them from your own phone. Requests are also in LifeLine → Prayer Line.";
+const WELCOME =
+  "Thank you for calling the WholeLife Community Church prayer line. If this is an emergency, please hang up and dial 9 1 1.";
+const MENU = "To speak with the pastor, press 1. To leave a prayer request, press 2.";
+const GREETING =
+  "We would be honored to pray with you. After the tone, please share your name and your prayer request. You have up to two minutes. When you are finished, you may hang up.";
+const NO_ANSWER = "The pastor is not available right now.";
+/** Option 1 rings this phone (PRAYER_LINE_PASTOR_PHONE, else the first ALERT_PHONES number). Callers never see it. */
+const pastorPhone = () =>
+  (process.env.PRAYER_LINE_PASTOR_PHONE ?? "").trim() || messagingConfig.alertPhones[0] || "";
+const THANKS = "Thank you. Your prayer request was received, and we are praying with you. God bless you.";
+// Carrier keywords: Twilio handles opt-out/help itself; never forward these.
+const KEYWORDS = new Set(["STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT", "REVOKE", "OPTOUT", "START", "UNSTOP", "YES", "HELP", "INFO"]);
+
+const xml = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const twiml = (res: Response, inner: string) =>
+  res.type("text/xml").send(`<?xml version="1.0" encoding="UTF-8"?><Response>${inner}</Response>`);
+
+export function prettyPhone(n: string) {
+  const d = n.replace(/\D/g, "");
+  const ten = d.length === 11 && d.startsWith("1") ? d.slice(1) : d;
+  return ten.length === 10 ? `(${ten.slice(0, 3)}) ${ten.slice(3, 6)}-${ten.slice(6)}` : n;
+}
+
+/** Twilio's X-Twilio-Signature: base64 HMAC-SHA1 of the full URL plus sorted POST params. */
+export function validTwilioSignature(url: string, params: Record<string, string>, signature: string, token: string) {
+  const data = Object.keys(params)
+    .sort()
+    .reduce((acc, k) => acc + k + params[k], url);
+  const expected = crypto.createHmac("sha1", token).update(data, "utf8").digest("base64");
+  const a = Buffer.from(expected);
+  const b = Buffer.from(signature || "");
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+function fromTwilio(req: Request) {
+  const token = (process.env.TWILIO_AUTH_TOKEN ?? "").trim();
+  if (!token || !ENV.appUrl) return false;
+  const params: Record<string, string> = {};
+  for (const [k, v] of Object.entries(req.body ?? {})) params[k] = String(v);
+  return validTwilioSignature(ENV.appUrl + req.originalUrl, params, String(req.headers["x-twilio-signature"] ?? ""), token);
+}
+
+const isTeam = (from: string) => messagingConfig.alertPhones.map(p => p.replace(/\D/g, "").slice(-10)).includes(from.replace(/\D/g, "").slice(-10));
+
+async function queueTeam(db: any, subject: string, email: string, sms: string, now: Date) {
+  const queue: (typeof outboundMessages.$inferInsert)[] = [];
+  for (const to of messagingConfig.alertEmails)
+    queue.push({ channel: "email", kind: "prayer_alert", recipient: to, subject, body: email, sendAfter: now, createdAt: now });
+  for (const to of messagingConfig.alertPhones)
+    queue.push({ channel: "sms", kind: "prayer_alert", recipient: to, body: sms, sendAfter: now, createdAt: now });
+  if (queue.length) await db.insert(outboundMessages).values(queue);
+}
+
+export function registerPrayerLineRoutes(
+  app: Express,
+  deps: { database: () => Promise<any>; churchId: () => Promise<number> }
+) {
+  const link = () => (ENV.appUrl ? `${ENV.appUrl}/admin/prayer` : "LifeLine → Prayer Line");
+
+  app.post("/api/twilio/sms", async (req, res) => {
+    if (!fromTwilio(req)) return res.status(403).end();
+    const from = String(req.body.From ?? "").slice(0, 32);
+    const body = String(req.body.Body ?? "").trim().slice(0, 1600);
+    if (!from || KEYWORDS.has(body.toUpperCase())) return twiml(res, "");
+    if (isTeam(from)) return twiml(res, `<Message>${xml(TEAM_REPLY)}</Message>`);
+    try {
+      const db = await deps.database();
+      const churchId = await deps.churchId();
+      const now = new Date();
+      const hourAgo = new Date(now.getTime() - 60 * 60 * 1000);
+      const [{ n: recent }] = await db
+        .select({ n: count() })
+        .from(prayerMessages)
+        .where(and(eq(prayerMessages.fromNumber, from), eq(prayerMessages.kind, "text"), gt(prayerMessages.createdAt, hourAgo)));
+      await db.insert(prayerMessages).values({ churchId, kind: "text", fromNumber: from, body: body || "(no text)", createdAt: now });
+      // Forward at most 5 texts per number per hour; everything is still saved.
+      if (Number(recent) < 5) {
+        const who = prettyPhone(from);
+        await queueTeam(
+          db,
+          `Prayer request from ${who}`,
+          `A prayer request came in by text to ${PRAYER_LINE_DISPLAY}.\n\nFrom: ${who}\n\n${body}\n\nSee all requests: ${link()}`,
+          `Prayer line text from ${who}: ${body.slice(0, 600)}`,
+          now
+        );
+      }
+      // Thank them once per day, not on every message.
+      const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+      const [{ n: today }] = await db
+        .select({ n: count() })
+        .from(prayerMessages)
+        .where(and(eq(prayerMessages.fromNumber, from), eq(prayerMessages.kind, "text"), gt(prayerMessages.createdAt, dayAgo)));
+      return twiml(res, Number(today) <= 1 ? `<Message>${xml(AUTO_REPLY)}</Message>` : "");
+    } catch (error) {
+      console.error("[prayer line] text failed", error);
+      return twiml(res, `<Message>${xml(AUTO_REPLY)}</Message>`);
+    }
+  });
+
+  const say = (t: string) => `<Say voice="Polly.Joanna">${xml(t)}</Say>`;
+  const record = () =>
+    say(GREETING) +
+    `<Record maxLength="120" playBeep="true" trim="trim-silence" action="/api/twilio/voice-done" recordingStatusCallback="/api/twilio/recording" recordingStatusCallbackMethod="POST"/>` +
+    say("We did not receive a message. God bless you. Goodbye.");
+
+  app.post("/api/twilio/voice", async (req, res) => {
+    if (!fromTwilio(req)) return res.status(403).end();
+    try {
+      const db = await deps.database();
+      await db.insert(prayerMessages).values({
+        churchId: await deps.churchId(),
+        kind: "voicemail",
+        fromNumber: String(req.body.From ?? "unknown").slice(0, 32),
+        callSid: String(req.body.CallSid ?? "").slice(0, 64),
+        createdAt: new Date(),
+      });
+    } catch (error) {
+      console.error("[prayer line] call log failed", error);
+    }
+    // Menu: 1 = pastor (if a phone is set), 2 or no choice = prayer voicemail.
+    if (!pastorPhone()) return twiml(res, say(WELCOME) + record());
+    twiml(
+      res,
+      say(WELCOME) +
+        `<Gather numDigits="1" timeout="6" action="/api/twilio/menu" method="POST">${say(MENU)}</Gather>` +
+        `<Gather numDigits="1" timeout="6" action="/api/twilio/menu" method="POST">${say(MENU)}</Gather>` +
+        record()
+    );
+  });
+
+  app.post("/api/twilio/menu", (req, res) => {
+    if (!fromTwilio(req)) return res.status(403).end();
+    const digit = String(req.body.Digits ?? "");
+    const phone = pastorPhone();
+    if (digit === "1" && phone)
+      return twiml(
+        res,
+        say("Please hold while we connect you to the pastor.") +
+          `<Dial timeout="18" callerId="${PRAYER_LINE_NUMBER}" action="/api/twilio/dial-done" method="POST"><Number>${xml(phone)}</Number></Dial>`
+      );
+    twiml(res, record());
+  });
+
+  // After the pastor's phone rang: if nobody answered, take a voicemail.
+  app.post("/api/twilio/dial-done", (req, res) => {
+    if (!fromTwilio(req)) return res.status(403).end();
+    const status = String(req.body.DialCallStatus ?? "");
+    if (status === "completed") return twiml(res, "<Hangup/>");
+    twiml(res, say(NO_ANSWER) + record());
+  });
+
+  app.post("/api/twilio/voice-done", (req, res) => {
+    if (!fromTwilio(req)) return res.status(403).end();
+    twiml(res, `<Say voice="Polly.Joanna">${xml(THANKS)}</Say><Hangup/>`);
+  });
+
+  app.post("/api/twilio/recording", async (req, res) => {
+    if (!fromTwilio(req)) return res.status(403).end();
+    res.status(204).end();
+    try {
+      if (String(req.body.RecordingStatus ?? "completed") !== "completed") return;
+      const db = await deps.database();
+      const callSid = String(req.body.CallSid ?? "");
+      const url = String(req.body.RecordingUrl ?? "");
+      const seconds = Number(req.body.RecordingDuration ?? 0) || 0;
+      if (!callSid || !url.startsWith("https://api.twilio.com/")) return;
+      const [row] = await db.select().from(prayerMessages).where(eq(prayerMessages.callSid, callSid)).limit(1);
+      if (!row || row.recordingUrl) return;
+      await db.update(prayerMessages).set({ recordingUrl: url, recordingSeconds: seconds }).where(eq(prayerMessages.id, row.id));
+      const who = prettyPhone(row.fromNumber);
+      await queueTeam(
+        db,
+        `Prayer voicemail from ${who}`,
+        `A prayer request voicemail (${seconds} seconds) came in on ${PRAYER_LINE_DISPLAY}.\n\nFrom: ${who}\n\nListen in LifeLine: ${link()}`,
+        `Prayer line voicemail from ${who} (${seconds} sec). Listen: ${link()}`,
+        new Date()
+      );
+    } catch (error) {
+      console.error("[prayer line] recording failed", error);
+    }
+  });
+}
+
+/** Newest first; voicemails show only once a recording arrived (hang-ups are left out). */
+export async function listPrayerMessages(db: any, churchId: number) {
+  const rows = await db
+    .select()
+    .from(prayerMessages)
+    .where(eq(prayerMessages.churchId, churchId))
+    .orderBy(desc(prayerMessages.createdAt))
+    .limit(200);
+  return rows
+    .filter((r: any) => r.kind === "text" || r.recordingUrl)
+    .map((r: any) => ({
+      id: r.id,
+      kind: r.kind,
+      from: prettyPhone(r.fromNumber),
+      fromRaw: r.fromNumber,
+      body: r.body,
+      seconds: r.recordingSeconds,
+      hasRecording: Boolean(r.recordingUrl),
+      status: r.status,
+      createdAt: r.createdAt,
+    }));
+}
+
+/** Streams a voicemail from Twilio for a signed-in leader. */
+export async function streamRecording(db: any, churchId: number, id: number, res: Response) {
+  const [row] = await db
+    .select()
+    .from(prayerMessages)
+    .where(and(eq(prayerMessages.id, id), eq(prayerMessages.churchId, churchId)))
+    .limit(1);
+  if (!row?.recordingUrl) return res.status(404).end();
+  const sid = (process.env.TWILIO_ACCOUNT_SID ?? "").trim();
+  const token = (process.env.TWILIO_AUTH_TOKEN ?? "").trim();
+  const upstream = await fetch(`${row.recordingUrl}.mp3`, {
+    headers: { Authorization: `Basic ${Buffer.from(`${sid}:${token}`).toString("base64")}` },
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!upstream.ok) return res.status(502).end();
+  res.set("Content-Type", "audio/mpeg");
+  res.set("Cache-Control", "private, max-age=600");
+  res.removeHeader("Pragma");
+  res.send(Buffer.from(await upstream.arrayBuffer()));
+}

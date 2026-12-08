@@ -7,6 +7,7 @@ import Newsletter from "./pages/Newsletter";
 import Access from "./pages/Access";
 import NotFound from "./pages/NotFound";
 import { AlertsPage } from "./pages/Alerts";
+import { PrayerLinePage } from "./pages/PrayerLine";
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
         <Route path="/c/wholelife" component={Member} />
         <Route path="/access" component={Access} />
         <Route path="/alerts" component={AlertsPage} />
+        <Route path="/prayer" component={PrayerLinePage} />
         <Route path="/404" component={NotFound} />
         <Route component={NotFound} />
       </Switch>

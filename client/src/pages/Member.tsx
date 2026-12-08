@@ -1,4 +1,4 @@
-import { ArrowLeft, LockKeyhole, LogOut, HeartHandshake, Newspaper, Share2 } from "lucide-react";
+import { ArrowLeft, LockKeyhole, LogOut, HeartHandshake, Newspaper, Share2, MessageCircleHeart } from "lucide-react";
 import { toast } from "sonner";
 import { setupPushAlerts, shareLifeLine } from "@/lib/native";
 import { useEffect } from "react";
@@ -101,6 +101,9 @@ export default function Member() {
               >
                 <Share2 size={18} /> Share LifeLine
               </button>
+              <a className="button secondary prayer-line-button" href="sms:+18666557729">
+                <MessageCircleHeart size={18} /> Text a prayer request · (866) 655-PRAY
+              </a>
             </div>
             <BulletinView bulletin={d.bulletin} church={d.church} notes />
             <ConnectionCardForm />
