@@ -102,7 +102,12 @@ export default function Member() {
                 <Share2 size={18} /> Share LifeLine
               </button>
               <a className="button secondary prayer-line-button" href="sms:+18666557729">
-                <MessageCircleHeart size={18} /> Text a prayer request · (866) 655-PRAY
+                <MessageCircleHeart size={18} />
+                <span className="prayer-text">
+                  <span>Text a prayer request</span>
+                  <span className="prayer-sep"> · </span>
+                  <span className="prayer-num">(866) 655-PRAY</span>
+                </span>
               </a>
             </div>
             <BulletinView bulletin={d.bulletin} church={d.church} notes />

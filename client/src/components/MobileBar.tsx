@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { isNativeApp } from "@/lib/native";
 import { HandHeart, MonitorPlay, HeartHandshake, NotebookPen, Megaphone, X, Share, SquarePlus } from "lucide-react";
 
-/** Phone-only bar fixed to the bottom of the screen: Give · Watch · Connect · Notes. */
+/** Phone-only bar fixed to the bottom of the screen: Give · Watch · Connect · Want Ads · Notes, in equal columns. */
 export function MobileActionBar({
   givingUrl,
   livestreamUrl,
@@ -21,7 +21,7 @@ export function MobileActionBar({
       {livestreamUrl ? (
         <a href={livestreamUrl} target="_blank" rel="noopener noreferrer">
           <MonitorPlay size={24} />
-          <span>Watch Live</span>
+          <span>Watch</span>
         </a>
       ) : null}
       <a href="#connect">

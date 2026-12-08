@@ -4559,3 +4559,51 @@ textarea {
 .prayer-card h3 a { color: inherit; text-decoration: none; }
 .prayer-body { white-space: pre-wrap; font-size: 17px; line-height: 1.5; }
 .prayer-audio { width: 100%; max-width: 420px; margin: 6px 0 10px; }
+
+/* ── Phone fit (Dec 2026): toolbar buttons stack full width so the prayer
+   line never runs off the screen, and the bottom bar uses five equal
+   columns with one-line labels. ───────────────────────────────────── */
+@media (max-width: 720px) {
+  .member-page .member-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .member-page .member-toolbar > .eyebrow { text-align: center; }
+  .member-page .member-toolbar .button {
+    width: 100%;
+    max-width: 100%;
+    justify-content: center;
+    white-space: normal;
+    text-align: center;
+  }
+  .member-page .member-toolbar .prayer-line-button {
+    min-height: 60px;
+    padding: 8px 18px;
+    line-height: 1.25;
+  }
+  .member-page .prayer-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .member-page .prayer-sep { display: none; }
+  .member-page .prayer-num { font-size: 0.92em; opacity: 0.85; }
+
+  .member-page .mobile-action-bar {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 2px;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  }
+  .member-page .mobile-action-bar a {
+    min-width: 0;
+    min-height: 60px;
+    gap: 5px;
+    font-size: 11px;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+}
