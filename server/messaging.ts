@@ -125,10 +125,19 @@ async function sendSms(to: string, body: string) {
       signal: AbortSignal.timeout(15000),
     }
   );
-  if (!response.ok) throw new Error(`Text provider returned ${response.status}`);
+  if (!response.ok) {
+    const detail = (await response.json().catch(() => null)) as { code?: number; message?: string } | null;
+    throw new Error(
+      `Text provider returned ${response.status}${detail?.code ? ` (Twilio ${detail.code}: ${detail.message ?? ""})` : ""}`
+    );
+  }
 }
 
 const MAX_ATTEMPTS = 5;
+
+function missingSmsSettings() {
+  return ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM"].filter(k => !read(k));
+}
 
 /** Sends every due message whose channel is configured. Safe to call repeatedly. */
 export async function deliverDueMessages(now = new Date()) {
@@ -148,10 +157,23 @@ export async function deliverDueMessages(now = new Date()) {
     .limit(25);
   let sent = 0;
   let failed = 0;
+  const staleCutoff = now.getTime() - 48 * 60 * 60 * 1000;
   for (const message of due) {
     const ready =
       message.channel === "email" ? messagingConfig.emailReady : messagingConfig.smsReady;
-    if (!ready) continue; // stays queued until the provider is connected
+    if (!ready) {
+      if (message.channel === "sms")
+        console.warn(`[messaging] text #${message.id} waiting: Twilio not configured (${missingSmsSettings().join(", ")})`);
+      continue; // stays queued until the provider is connected
+    }
+    // Team alerts that sat unsent for 2+ days (e.g. while a number awaited approval) are no longer useful.
+    if (message.kind !== "guest_thanks_1" && message.kind !== "guest_thanks_2" && message.sendAfter.getTime() < staleCutoff && message.attempts === 0 && message.kind !== "sms_test") {
+      await db
+        .update(outboundMessages)
+        .set({ attempts: MAX_ATTEMPTS, lastError: "Expired: too old to send" })
+        .where(eq(outboundMessages.id, message.id));
+      continue;
+    }
     try {
       if (message.channel === "email")
         await sendEmail(message.recipient, message.subject ?? "WholeLife", message.body);
@@ -161,8 +183,10 @@ export async function deliverDueMessages(now = new Date()) {
         .set({ sentAt: new Date(), attempts: message.attempts + 1, lastError: null })
         .where(and(eq(outboundMessages.id, message.id), isNull(outboundMessages.sentAt)));
       sent += 1;
+      if (message.channel === "sms") console.log(`[messaging] text #${message.id} (${message.kind}) sent`);
     } catch (error) {
       failed += 1;
+      console.warn(`[messaging] ${message.channel} #${message.id} (${message.kind}) failed: ${error instanceof Error ? error.message : error}`);
       await db
         .update(outboundMessages)
         .set({
