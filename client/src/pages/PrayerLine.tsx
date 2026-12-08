@@ -42,7 +42,10 @@ export default function PrayerLine() {
         {i.kind === "text" ? (
           <p className="prayer-body">{i.body}</p>
         ) : (
+          <>
+          {i.body && <p className="fine-print">{i.body}</p>}
           <audio controls preload="none" src={`/api/prayer/recording/${i.id}`} className="prayer-audio" />
+          </>
         )}
         <div className="ad-report-actions">
           {i.status === "new" ? (

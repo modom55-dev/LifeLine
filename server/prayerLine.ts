@@ -3,7 +3,7 @@ import type { Express, Request, Response } from "express";
 import { and, desc, eq, gt, count } from "drizzle-orm";
 import { outboundMessages, prayerMessages } from "../drizzle/schema";
 import { ENV } from "./_core/env";
-import { messagingConfig } from "./messaging";
+import { churchClock, messagingConfig } from "./messaging";
 
 /**
  * The church prayer line, (866) 655-PRAY.
@@ -20,13 +20,32 @@ const TEAM_REPLY =
   "This is the WholeLife prayer line. To answer someone, text or call them from your own phone. Requests are also in LifeLine → Prayer Line.";
 const WELCOME =
   "Thank you for calling the WholeLife Community Church prayer line. If this is an emergency, please hang up and dial 9 1 1.";
-const MENU = "To speak with the pastor, press 1. To leave a prayer request, press 2.";
+const MENU =
+  "To speak with the pastor, press 1. For administration, bookings, or to schedule time with the pastor, press 2. To leave a prayer request, press 3.";
 const GREETING =
   "We would be honored to pray with you. After the tone, please share your name and your prayer request. You have up to two minutes. When you are finished, you may hang up.";
-const NO_ANSWER = "The pastor is not available right now.";
-/** Option 1 rings this phone (PRAYER_LINE_PASTOR_PHONE, else the first ALERT_PHONES number). Callers never see it. */
-const pastorPhone = () =>
-  (process.env.PRAYER_LINE_PASTOR_PHONE ?? "").trim() || messagingConfig.alertPhones[0] || "";
+/**
+ * Who each menu option rings, and when (church time). Callers never see these numbers;
+ * the phone shows (866) 655-PRAY. Env vars override the defaults.
+ */
+const LINES = {
+  "1": {
+    who: "the pastor",
+    phone: () => (process.env.PRAYER_LINE_PASTOR_PHONE ?? "").trim() || messagingConfig.alertPhones[0] || "",
+    // Business hours: Monday–Friday, 9 AM–5 PM.
+    open: (day: number, hour: number) => day >= 1 && day <= 5 && hour >= 9 && hour < 17,
+    closed: "The pastor's office hours are Monday through Friday, 9 A M to 5 P M.",
+  },
+  "2": {
+    who: "the church administrator",
+    phone: () => (process.env.PRAYER_LINE_ADMIN_PHONE ?? "").trim() || SHELLEY_DEFAULT,
+    // Every day, 9 AM until midnight.
+    open: (_day: number, hour: number) => hour >= 9,
+    closed: "The church office line is answered from 9 A M until midnight.",
+  },
+} as const;
+const SHELLEY_DEFAULT = "+12018800084";
+const pastorPhone = () => LINES["1"].phone();
 const THANKS = "Thank you. Your prayer request was received, and we are praying with you. God bless you.";
 // Carrier keywords: Twilio handles opt-out/help itself; never forward these.
 const KEYWORDS = new Set(["STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT", "REVOKE", "OPTOUT", "START", "UNSTOP", "YES", "HELP", "INFO"]);
@@ -124,6 +143,22 @@ export function registerPrayerLineRoutes(
     `<Record maxLength="120" playBeep="true" trim="trim-silence" action="/api/twilio/voice-done" recordingStatusCallback="/api/twilio/recording" recordingStatusCallbackMethod="POST"/>` +
     say("We did not receive a message. God bless you. Goodbye.");
 
+  const recordOnly = () =>
+    `<Record maxLength="120" playBeep="true" trim="trim-silence" action="/api/twilio/voice-done" recordingStatusCallback="/api/twilio/recording" recordingStatusCallbackMethod="POST"/>` +
+    say("We did not receive a message. God bless you. Goodbye.");
+  // Labels the call's record so voicemails show who they were meant for.
+  const noteFor = async (req: Request, note: string) => {
+    try {
+      const db = await deps.database();
+      await db
+        .update(prayerMessages)
+        .set({ body: note })
+        .where(eq(prayerMessages.callSid, String(req.body.CallSid ?? "")));
+    } catch {
+      /* labeling is optional */
+    }
+  };
+
   app.post("/api/twilio/voice", async (req, res) => {
     if (!fromTwilio(req)) return res.status(403).end();
     try {
@@ -149,17 +184,23 @@ export function registerPrayerLineRoutes(
     );
   });
 
-  app.post("/api/twilio/menu", (req, res) => {
+  app.post("/api/twilio/menu", async (req, res) => {
     if (!fromTwilio(req)) return res.status(403).end();
     const digit = String(req.body.Digits ?? "");
-    const phone = pastorPhone();
-    if (digit === "1" && phone)
-      return twiml(
-        res,
-        say("Please hold while we connect you to the pastor.") +
-          `<Dial timeout="18" callerId="${PRAYER_LINE_NUMBER}" action="/api/twilio/dial-done" method="POST"><Number>${xml(phone)}</Number></Dial>`
-      );
-    twiml(res, record());
+    const line = digit === "1" || digit === "2" ? LINES[digit] : null;
+    if (!line) return twiml(res, record());
+    const phone = line.phone();
+    const { weekday, hour } = churchClock();
+    if (!phone || !line.open(weekday, hour)) {
+      await noteFor(req, `For ${line.who} (after hours)`);
+      return twiml(res, say(line.closed) + say("Please leave your name, number, and message after the tone.") + recordOnly());
+    }
+    await noteFor(req, `For ${line.who}`);
+    twiml(
+      res,
+      say(`Please hold while we connect you to ${line.who}.`) +
+        `<Dial timeout="18" callerId="${PRAYER_LINE_NUMBER}" action="/api/twilio/dial-done" method="POST"><Number>${xml(phone)}</Number></Dial>`
+    );
   });
 
   // After the pastor's phone rang: if nobody answered, take a voicemail.
@@ -167,7 +208,7 @@ export function registerPrayerLineRoutes(
     if (!fromTwilio(req)) return res.status(403).end();
     const status = String(req.body.DialCallStatus ?? "");
     if (status === "completed") return twiml(res, "<Hangup/>");
-    twiml(res, say(NO_ANSWER) + record());
+    twiml(res, say("No one is available right now. Please leave your name, number, and message after the tone.") + recordOnly());
   });
 
   app.post("/api/twilio/voice-done", (req, res) => {
@@ -189,11 +230,12 @@ export function registerPrayerLineRoutes(
       if (!row || row.recordingUrl) return;
       await db.update(prayerMessages).set({ recordingUrl: url, recordingSeconds: seconds }).where(eq(prayerMessages.id, row.id));
       const who = prettyPhone(row.fromNumber);
+      const label = row.body ? ` ${row.body.toLowerCase()}` : " (prayer request)";
       await queueTeam(
         db,
-        `Prayer voicemail from ${who}`,
-        `A prayer request voicemail (${seconds} seconds) came in on ${PRAYER_LINE_DISPLAY}.\n\nFrom: ${who}\n\nListen in LifeLine: ${link()}`,
-        `Prayer line voicemail from ${who} (${seconds} sec). Listen: ${link()}`,
+        `Voicemail from ${who}${label}`,
+        `A voicemail (${seconds} seconds) came in on ${PRAYER_LINE_DISPLAY}${label}.\n\nFrom: ${who}\n\nListen in LifeLine: ${link()}`,
+        `655-PRAY voicemail from ${who}${label} (${seconds} sec). Listen: ${link()}`,
         new Date()
       );
     } catch (error) {
