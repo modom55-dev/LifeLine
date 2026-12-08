@@ -21,7 +21,7 @@ const TEAM_REPLY =
 const WELCOME =
   "Thank you for calling the WholeLife Community Church prayer line. If this is an emergency, please hang up and dial 9 1 1.";
 const MENU =
-  "To speak with the pastor, press 1. For administration, bookings, or to schedule time with the pastor, press 2. To leave a prayer request, press 3.";
+  "To leave a prayer request, press 1. To reach church administration, press 2.";
 const GREETING =
   "We would be honored to pray with you. After the tone, please share your name and your prayer request. You have up to two minutes. When you are finished, you may hang up.";
 /**
@@ -29,23 +29,15 @@ const GREETING =
  * the phone shows (866) 655-PRAY. Env vars override the defaults.
  */
 const LINES = {
-  "1": {
-    who: "the pastor",
-    phone: () => (process.env.PRAYER_LINE_PASTOR_PHONE ?? "").trim() || messagingConfig.alertPhones[0] || "",
-    // Business hours: Monday–Friday, 9 AM–5 PM.
-    open: (day: number, hour: number) => day >= 1 && day <= 5 && hour >= 9 && hour < 17,
-    closed: "The pastor's office hours are Monday through Friday, 9 A M to 5 P M.",
-  },
   "2": {
-    who: "the church administrator",
+    who: "church administration",
     phone: () => (process.env.PRAYER_LINE_ADMIN_PHONE ?? "").trim() || SHELLEY_DEFAULT,
-    // Every day, 9 AM until midnight.
-    open: (_day: number, hour: number) => hour >= 9,
-    closed: "The church office line is answered from 9 A M until midnight.",
+    // Every day, 9 AM to 7 PM.
+    open: (_day: number, hour: number) => hour >= 9 && hour < 19,
+    closed: "Church administration is available daily from 9 A M to 7 P M.",
   },
 } as const;
-const SHELLEY_DEFAULT = "+12018800084";
-const pastorPhone = () => LINES["1"].phone();
+const SHELLEY_DEFAULT = "+12013625600";
 const THANKS = "Thank you. Your prayer request was received, and we are praying with you. God bless you.";
 // Carrier keywords: Twilio handles opt-out/help itself; never forward these.
 const KEYWORDS = new Set(["STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT", "REVOKE", "OPTOUT", "START", "UNSTOP", "YES", "HELP", "INFO"]);
@@ -173,8 +165,7 @@ export function registerPrayerLineRoutes(
     } catch (error) {
       console.error("[prayer line] call log failed", error);
     }
-    // Menu: 1 = pastor (if a phone is set), 2 or no choice = prayer voicemail.
-    if (!pastorPhone()) return twiml(res, say(WELCOME) + record());
+    // Menu: 1 (or no choice) = prayer voicemail, 2 = church administration.
     twiml(
       res,
       say(WELCOME) +
@@ -187,7 +178,7 @@ export function registerPrayerLineRoutes(
   app.post("/api/twilio/menu", async (req, res) => {
     if (!fromTwilio(req)) return res.status(403).end();
     const digit = String(req.body.Digits ?? "");
-    const line = digit === "1" || digit === "2" ? LINES[digit] : null;
+    const line = digit === "2" ? LINES["2"] : null;
     if (!line) return twiml(res, record());
     const phone = line.phone();
     const { weekday, hour } = churchClock();
@@ -203,7 +194,7 @@ export function registerPrayerLineRoutes(
     );
   });
 
-  // After the pastor's phone rang: if nobody answered, take a voicemail.
+  // After the administration phone rang: if nobody answered, take a voicemail.
   app.post("/api/twilio/dial-done", (req, res) => {
     if (!fromTwilio(req)) return res.status(403).end();
     const status = String(req.body.DialCallStatus ?? "");
