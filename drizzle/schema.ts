@@ -230,3 +230,49 @@ export const prayerMessages = mysqlTable(
     index("prayerMessages_call_idx").on(table.callSid),
   ]
 );
+
+/** Leaders and paid volunteers who check in and out with the LifeLine app. PIN is stored hashed only. */
+export const staffMembers = mysqlTable(
+  "staffMembers",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    churchId: int("churchId")
+      .notNull()
+      .references(() => churches.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 120 }).notNull(),
+    role: mysqlEnum("role", ["leader", "paid_volunteer"]).notNull(),
+    pinHash: varchar("pinHash", { length: 64 }).notNull(),
+    active: boolean("active").default(true).notNull(),
+    createdAt: datetime("createdAt", { mode: "date", fsp: 3 }).notNull(),
+  },
+  table => [
+    index("staffMembers_church_idx").on(table.churchId),
+    index("staffMembers_pin_idx").on(table.churchId, table.pinHash),
+  ]
+);
+
+/** Each check-in or check-out: server timestamp plus the phone's location at that moment. */
+export const staffCheckins = mysqlTable(
+  "staffCheckins",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    churchId: int("churchId")
+      .notNull()
+      .references(() => churches.id, { onDelete: "cascade" }),
+    staffId: int("staffId")
+      .notNull()
+      .references(() => staffMembers.id, { onDelete: "cascade" }),
+    kind: mysqlEnum("kind", ["in", "out"]).notNull(),
+    latitude: varchar("latitude", { length: 20 }).notNull(),
+    longitude: varchar("longitude", { length: 20 }).notNull(),
+    accuracyMeters: int("accuracyMeters"),
+    /** Distance from the church's saved check-in spot, if one was set at the time. */
+    distanceMeters: int("distanceMeters"),
+    onSite: boolean("onSite"),
+    createdAt: datetime("createdAt", { mode: "date", fsp: 3 }).notNull(),
+  },
+  table => [
+    index("staffCheckins_church_idx").on(table.churchId, table.createdAt),
+    index("staffCheckins_staff_idx").on(table.staffId, table.createdAt),
+  ]
+);

@@ -1,4 +1,4 @@
-import { ArrowLeft, LockKeyhole, LogOut, HeartHandshake, Newspaper, Share2, MessageCircleHeart } from "lucide-react";
+import { ArrowLeft, LockKeyhole, LogOut, HeartHandshake, Newspaper, Share2, MessageCircleHeart, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 import { setupPushAlerts, shareLifeLine } from "@/lib/native";
 import { useEffect } from "react";
@@ -20,6 +20,8 @@ export default function Member() {
   });
   const utils = trpc.useUtils();
   const pushConfig = trpc.push.config.useQuery(undefined, { staleTime: Infinity });
+  // Staff check-in shows only on phones of people the church office designated.
+  const staff = trpc.checkin.me.useQuery(undefined, { retry: false });
   const registerPush = trpc.push.register.useMutation();
   const pushOn = pushConfig.data?.registration === true;
   useEffect(() => {
@@ -110,6 +112,11 @@ export default function Member() {
                 </span>
               </a>
             </div>
+            {staff.data && (
+              <Link href="/checkin" className="button primary staff-checkin-button no-print">
+                <UserCheck size={18} /> Staff check-in
+              </Link>
+            )}
             <BulletinView bulletin={d.bulletin} church={d.church} notes />
             <ConnectionCardForm />
             <WantAds givingUrl={d.bulletin.givingUrl} />

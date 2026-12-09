@@ -4607,3 +4607,37 @@ textarea {
     white-space: nowrap;
   }
 }
+
+/* Staff check-in (leaders & paid volunteers) */
+.checkin-page { max-width: 520px; margin: 0 auto; text-align: center; }
+.checkin-page h1 { margin: 6px 0 18px; }
+.checkin-card { display: grid; gap: 14px; justify-items: center; padding: 24px 20px; border-radius: 18px; background: #fff; box-shadow: 0 2px 14px rgba(11, 44, 77, 0.1); }
+.checkin-card p { margin: 0; }
+.checkin-pin { font: inherit; font-size: 34px; letter-spacing: 0.4em; text-align: center; width: 190px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(15, 23, 42, 0.25); }
+.checkin-big { width: 100%; min-height: 60px; font-size: 20px; justify-content: center; }
+.checkin-actions { display: grid; gap: 12px; width: 100%; }
+.checkin-hello { font-size: 20px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.checkin-done { display: grid; gap: 8px; justify-items: center; color: #14283F; }
+.checkin-done svg { color: #1f7a4d; }
+.checkin-done h2 { margin: 0; }
+.checkin-time { font-size: 20px; font-weight: 600; }
+.checkin-switch { margin-top: 6px; }
+.checkin-log-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+.checkin-log-head select, .checkin-add select { font: inherit; padding: 9px 10px; border-radius: 10px; border: 1px solid rgba(15, 23, 42, 0.2); background: #fff; }
+.checkin-table-wrap { overflow-x: auto; margin-bottom: 8px; }
+.checkin-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.checkin-table th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: #666; padding: 8px 10px; border-bottom: 1px solid rgba(15, 23, 42, 0.12); }
+.checkin-table td { padding: 10px; border-bottom: 1px solid rgba(15, 23, 42, 0.08); vertical-align: top; }
+.checkin-table td small { display: block; color: #666; font-size: 12px; }
+.checkin-table a { display: inline-flex; gap: 4px; align-items: center; }
+.checkin-away { color: #8a4b00; display: inline-flex; gap: 4px; align-items: center; }
+.tag-in { background: #e3f4ea; color: #1f7a4d; }
+.checkin-pin-note { margin-bottom: 14px; max-width: 560px; }
+.checkin-pin-show { font-size: 22px; letter-spacing: 0.15em; }
+.inbox-card.is-done { opacity: 0.7; }
+.checkin-card .fine-print svg { display: inline; vertical-align: -2px; }
+.ad-admin-heading { display: flex; align-items: center; gap: 8px; }
+.checkin-add { align-items: end; }
+@media (min-width: 900px) { .checkin-add { grid-template-columns: 1fr 220px auto; max-width: 860px; } }
+.staff-checkin-button { display: flex; width: fit-content; margin: 0 auto 18px; }
+@media (max-width: 720px) { .staff-checkin-button { width: 100%; justify-content: center; } }

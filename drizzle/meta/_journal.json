@@ -64,6 +64,13 @@
       "when": 1796693517290,
       "tag": "0008_prayer_line",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "5",
+      "when": 1796774434852,
+      "tag": "0009_staff_checkin",
+      "breakpoints": true
     }
   ]
 }
