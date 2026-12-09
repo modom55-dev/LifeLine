@@ -135,7 +135,8 @@ export default function Member() {
         Made for community. Built with care.{" "}
         <span>LifeLine · Powered by The O Factor</span>{" "}
         <span>
-          <a href="/privacy/">Privacy</a> · <a href="/support/">Support</a>
+          <a href="/privacy/">Privacy</a> · <a href="/support/">Support</a> ·{" "}
+          <a href="/checkin">Staff check-in</a>
         </span>
       </footer>
     </div>

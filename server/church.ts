@@ -39,7 +39,28 @@ import {
 } from "./wantAds";
 import { loadWeekFromSheet, SheetImportError, teamSheetId } from "./sheetImport";
 import { listPrayerMessages, streamRecording } from "./prayerLine";
-import { prayerMessages } from "../drizzle/schema";
+import { prayerMessages, staffMembers } from "../drizzle/schema";
+import {
+  DEFAULT_RADIUS_METERS,
+  ROLE_LABELS,
+  STAFF_COOKIE,
+  STAFF_COOKIE_MS,
+  deviceToken,
+  getSite,
+  hashPin,
+  lastPunch,
+  listStaff,
+  newPin,
+  pinInput,
+  punchInput,
+  recentCheckins,
+  recordPunch,
+  saveSite,
+  siteInput,
+  staffFromPin,
+  staffFromToken,
+  staffInput,
+} from "./checkin";
 import type { Response } from "express";
 import {
   alertInput,
@@ -173,7 +194,7 @@ function requireMutationHeader(ctx: TrpcContext) {
 const rateBuckets = new Map<string, { attempts: number; expires: number }>();
 const RATE_WINDOW = 15 * 60 * 1000;
 const MAX_BUCKETS = 1000;
-function limitAttempt(ctx: TrpcContext, operation: "claim" | "redeem" | "card" | "ad" | "push") {
+function limitAttempt(ctx: TrpcContext, operation: "claim" | "redeem" | "card" | "ad" | "push" | "checkin" | "punch") {
   const now = Date.now();
   for (const [key, value] of rateBuckets)
     if (value.expires <= now) rateBuckets.delete(key);
@@ -188,7 +209,7 @@ function limitAttempt(ctx: TrpcContext, operation: "claim" | "redeem" | "card" |
     rateBuckets.set(key, bucket);
   }
   bucket.attempts += 1;
-  const limit = operation === "claim" ? 10 : operation === "card" || operation === "ad" ? 5 : operation === "push" ? 30 : 20;
+  const limit = operation === "claim" ? 10 : operation === "card" || operation === "ad" ? 5 : operation === "push" ? 30 : operation === "checkin" ? 30 : operation === "punch" ? 200 : 20;
   if (bucket.attempts > limit) {
     throw new TRPCError({
       code: "TOO_MANY_REQUESTS",
@@ -802,3 +823,142 @@ export async function prayerRecordingFor(ctx: TrpcContext, id: number, res: Resp
   if (!ctx.user || !(await canSendAlerts(ctx, church))) return res.status(404).end();
   return streamRecording(await database(), church.id, id, res);
 }
+
+// ---- Staff check-in (leaders and paid volunteers) ----
+
+const staffCookieOptions = { httpOnly: true, secure: true, sameSite: "lax" as const, path: "/" };
+function staffCookie(ctx: TrpcContext) {
+  try {
+    return parse(ctx.req.headers.cookie ?? "")[STAFF_COOKIE] ?? null;
+  } catch {
+    return null;
+  }
+}
+const wrongPin = () => new TRPCError({ code: "FORBIDDEN", message: "That PIN didn't match. Check it and try again." });
+// Everyone at church shares one Wi-Fi address, so PIN guesses and taps are limited separately.
+const pinMutation = mutationProcedure.use(({ ctx, next }) => {
+  limitAttempt(ctx, "checkin");
+  return next();
+});
+const punchMutation = mutationProcedure.use(({ ctx, next }) => {
+  limitAttempt(ctx, "punch");
+  return next();
+});
+async function whoIs(person: { id: number; name: string; role: "leader" | "paid_volunteer" }) {
+  const db = await database();
+  return {
+    name: person.name,
+    role: ROLE_LABELS[person.role],
+    last: await lastPunch(db, person.id),
+  };
+}
+const staffId = z.object({ id: z.number().int().positive() });
+
+export const checkinRouter = router({
+  /** The person this phone remembers, or null. */
+  me: publicProcedure.query(async ({ ctx }) => {
+    const church = await pilotChurch();
+    const person = await staffFromToken(await database(), church.id, staffCookie(ctx));
+    return person ? whoIs(person) : null;
+  }),
+  /** Type a PIN once; the phone remembers the person after that. */
+  identify: pinMutation.input(pinInput).mutation(async ({ ctx, input }) => {
+    const church = await pilotChurch();
+    const person = await staffFromPin(await database(), church.id, input.pin);
+    if (!person) throw wrongPin();
+    ctx.res.cookie(STAFF_COOKIE, deviceToken(person.id, person.pinHash), {
+      ...staffCookieOptions,
+      maxAge: STAFF_COOKIE_MS,
+    });
+    return whoIs(person);
+  }),
+  forget: mutationProcedure.mutation(({ ctx }) => {
+    ctx.res.clearCookie(STAFF_COOKIE, staffCookieOptions);
+    return { success: true as const };
+  }),
+  punch: punchMutation.input(punchInput).mutation(async ({ ctx, input }) => {
+    const church = await pilotChurch();
+    const db = await database();
+    const person = await staffFromToken(db, church.id, staffCookie(ctx));
+    if (!person)
+      throw new TRPCError({ code: "UNAUTHORIZED", message: "Enter your PIN to check in." });
+    const result = await recordPunch(db, church.id, person.id, input);
+    return { ...result, name: person.name };
+  }),
+
+  // Leaders' view: the owner or an approved alert sender (e.g. the church administrator).
+  overview: senderProcedure
+    .input(z.object({ days: z.number().int().min(1).max(366).default(31) }).optional())
+    .query(async ({ ctx, input }) => {
+      const db = await database();
+      return {
+        staff: await listStaff(db, ctx.church.id),
+        checkins: await recentCheckins(db, ctx.church.id, input?.days ?? 31),
+        site: await getSite(db, ctx.church.id),
+        defaultRadius: DEFAULT_RADIUS_METERS,
+      };
+    }),
+  addStaff: senderProcedure
+    .use(({ ctx, next }) => {
+      requireMutationHeader(ctx);
+      return next();
+    })
+    .input(staffInput)
+    .mutation(async ({ ctx, input }) => {
+      const db = await database();
+      const pin = await newPin(db, ctx.church.id);
+      await db.insert(staffMembers).values({
+        churchId: ctx.church.id,
+        name: input.name,
+        role: input.role,
+        pinHash: hashPin(ctx.church.id, pin),
+        createdAt: new Date(),
+      });
+      return { name: input.name, pin };
+    }),
+  /** New PIN; phones signed in with the old one must re-enter. */
+  resetPin: senderProcedure
+    .use(({ ctx, next }) => {
+      requireMutationHeader(ctx);
+      return next();
+    })
+    .input(staffId)
+    .mutation(async ({ ctx, input }) => {
+      const db = await database();
+      const pin = await newPin(db, ctx.church.id);
+      const [result] = await db
+        .update(staffMembers)
+        .set({ pinHash: hashPin(ctx.church.id, pin) })
+        .where(and(eq(staffMembers.id, input.id), eq(staffMembers.churchId, ctx.church.id)));
+      if (result.affectedRows !== 1) throw new TRPCError({ code: "NOT_FOUND", message: "Person not found." });
+      return { pin };
+    }),
+  setActive: senderProcedure
+    .use(({ ctx, next }) => {
+      requireMutationHeader(ctx);
+      return next();
+    })
+    .input(staffId.extend({ active: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      await (await database())
+        .update(staffMembers)
+        .set({ active: input.active })
+        .where(and(eq(staffMembers.id, input.id), eq(staffMembers.churchId, ctx.church.id)));
+      return { success: true as const };
+    }),
+  setSite: senderProcedure
+    .use(({ ctx, next }) => {
+      requireMutationHeader(ctx);
+      return next();
+    })
+    .input(siteInput)
+    .mutation(async ({ ctx, input }) => {
+      const site = {
+        latitude: input.latitude,
+        longitude: input.longitude,
+        radius: input.radius ?? DEFAULT_RADIUS_METERS,
+      };
+      await saveSite(await database(), ctx.church.id, site);
+      return site;
+    }),
+});

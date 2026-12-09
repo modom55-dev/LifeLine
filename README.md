@@ -40,3 +40,11 @@ Each week, replace two files and push to `main`:
 - `client/public/devotional/devotional.json` — the week's content (cover, Bishop's letter, Mon–Sat days, announcements). `**word**` makes a word bold.
 - `client/public/devotional/weekly-devotional.pdf` — the large-print PDF.
 The page highlights and jumps to today's day (New York time). Giving and the weekly schedule are fixed in `index.html`.
+
+## Staff check-in (Dec 2026)
+Leaders and paid volunteers check in and out at `/checkin` (linked in the member page footer).
+- Each person gets a 4-digit PIN from **Staff check-in** in the workspace (or `/staff` for approved alert senders such as the church administrator). PINs are stored hashed; the PIN is shown once, and **New PIN** makes another.
+- After the first PIN entry the phone remembers the person (cookie `ll_staff`), so later check-ins are one tap. A new PIN or **Turn off check-in** signs that phone out.
+- Every check-in or check-out saves the server time and the phone's GPS location. Once a leader taps **Use where I'm standing as the church** inside the building, each record is also marked "At church" or "X ft/mi away" (150 m radius plus the reading's GPS margin, capped at 200 m).
+- The log shows who is checked in now, the last 7 days to 12 months of records, hours per person, and downloads as a spreadsheet (CSV).
+- The phone apps now declare location permission (iOS `NSLocationWhenInUseUsageDescription`, Android fine/coarse location); rebuild the native apps before the next store submission.

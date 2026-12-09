@@ -24,6 +24,7 @@ import {
   Globe2,
   BellRing,
   HandHeart as PrayerIcon,
+  UserCheck,
 } from "lucide-react";
 import { useState } from "react";
 import ChurchReference, {
@@ -42,6 +43,7 @@ import Cards from "./Cards";
 import AdsAdmin from "./AdsAdmin";
 import Alerts from "./Alerts";
 import PrayerLine from "./PrayerLine";
+import StaffLog from "./StaffCheckin";
 import Access, { LoadingState, ErrorState } from "./Access";
 
 const navigation = [
@@ -51,6 +53,7 @@ const navigation = [
   { path: "/admin/ads", label: "Want Ads", icon: Megaphone },
   { path: "/admin/prayer", label: "Prayer Line", icon: PrayerIcon },
   { path: "/admin/alerts", label: "Send an alert", icon: BellRing },
+  { path: "/admin/staff", label: "Staff check-in", icon: UserCheck },
   { path: "/admin/share", label: "Sharing & QR code", icon: QrCode },
   { path: "/admin/access", label: "Access", icon: ShieldCheck },
 ];
@@ -559,6 +562,8 @@ export default function Workspace() {
             <Alerts />
           ) : section === "prayer" ? (
             <PrayerLine />
+          ) : section === "staff" ? (
+            <StaffLog />
           ) : section === "access" ? (
             <PilotAccess />
           ) : section === "guide" ? (
