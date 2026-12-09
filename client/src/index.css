@@ -4639,3 +4639,5 @@ textarea {
 .ad-admin-heading { display: flex; align-items: center; gap: 8px; }
 .checkin-add { align-items: end; }
 @media (min-width: 900px) { .checkin-add { grid-template-columns: 1fr 220px auto; max-width: 860px; } }
+.staff-checkin-button { display: flex; width: fit-content; margin: 0 auto 18px; }
+@media (max-width: 720px) { .staff-checkin-button { width: 100%; justify-content: center; } }

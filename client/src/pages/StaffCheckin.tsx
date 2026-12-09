@@ -130,7 +130,10 @@ export function StaffCheckinPage() {
             }}
           >
             <KeyRound size={28} />
-            <p>Enter the 4-digit PIN the church office gave you. This phone will remember you after that.</p>
+            <p>
+              Staff check-in is only for leaders and paid volunteers chosen by the church office. If you were given a
+              PIN, enter it below. This phone will remember you after that.
+            </p>
             <input
               className="checkin-pin"
               inputMode="numeric"
@@ -146,7 +149,7 @@ export function StaffCheckinPage() {
             <button className="button primary checkin-big" disabled={pin.length !== 4 || identify.isPending}>
               {identify.isPending ? <Loader2 className="spin" size={20} /> : <LogIn size={20} />} Continue
             </button>
-            <p className="fine-print">Don't have a PIN? Ask the church office.</p>
+            <p className="fine-print">Should you be checking in? Ask Deacon Shelley Silverman in the church office.</p>
           </form>
         ) : (
           <section className="checkin-card">
@@ -338,8 +341,9 @@ export default function StaffLog() {
           <span className="eyebrow">LEADERS &amp; PAID VOLUNTEERS</span>
           <h1>Staff check-in</h1>
           <p>
-            Each person checks in and out at <a href={checkinUrl}>{checkinUrl.replace(/^https?:\/\//, "")}</a> (also
-            linked at the bottom of the app). Every check-in saves the time and the phone's location.
+            Only the leaders and paid volunteers you add here can check in. They enter their PIN once at{" "}
+            <a href={checkinUrl}>{checkinUrl.replace(/^https?:\/\//, "")}</a>; their phone remembers them after that, and a <b>Staff check-in</b>
+            button shows on LifeLine for them only. Members never see it. Every check-in saves the time and the phone's location.
           </p>
         </div>
       </div>
@@ -456,11 +460,21 @@ export default function StaffLog() {
         <div className="alert-confirm checkin-pin-note" role="status">
           <p>
             <strong>{newPin.name}</strong>'s PIN is <strong className="checkin-pin-show">{newPin.pin}</strong>. Give it to
-            them now; it won't be shown again. (You can always make a new one.)
+            them now; it won't be shown again. (You can always make a new one.) No one else sees the check-in option.
           </p>
-          <button className="button secondary" onClick={() => setNewPin(null)}>
-            Got it
-          </button>
+          <div className="ad-report-actions">
+            <a
+              className="button primary"
+              href={`sms:?&body=${encodeURIComponent(
+                `WholeLife staff check-in: open ${checkinUrl} on your phone and enter your PIN ${newPin.pin}. Your phone will remember you, so after that just open the same link (save it to your Home Screen) and tap Check in when you arrive and Check out when you leave.`
+              )}`}
+            >
+              Text it to them
+            </a>
+            <button className="button secondary" onClick={() => setNewPin(null)}>
+              Got it
+            </button>
+          </div>
         </div>
       )}
       <form
