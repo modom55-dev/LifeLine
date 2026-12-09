@@ -42,7 +42,7 @@ Each week, replace two files and push to `main`:
 The page highlights and jumps to today's day (New York time). Giving and the weekly schedule are fixed in `index.html`.
 
 ## Staff check-in (Dec 2026)
-Leaders and paid volunteers check in and out at `/checkin` (linked in the member page footer).
+Leaders and paid volunteers check in and out at `/checkin`. Only people added in the workspace can check in; a Staff check-in button appears on LifeLine only on their phones (no public link).
 - Each person gets a 4-digit PIN from **Staff check-in** in the workspace (or `/staff` for approved alert senders such as the church administrator). PINs are stored hashed; the PIN is shown once, and **New PIN** makes another.
 - After the first PIN entry the phone remembers the person (cookie `ll_staff`), so later check-ins are one tap. A new PIN or **Turn off check-in** signs that phone out.
 - Every check-in or check-out saves the server time and the phone's GPS location. Once a leader taps **Use where I'm standing as the church** inside the building, each record is also marked "At church" or "X ft/mi away" (150 m radius plus the reading's GPS margin, capped at 200 m).
