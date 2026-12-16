@@ -4860,3 +4860,8 @@ textarea {
 .voice-card svg { flex-shrink: 0; }
 .voice-card strong { display: block; font-size: 20px; color: #fff; }
 .voice-card small { display: block; font-size: 16px; color: #fff; }
+
+/* "Text everyone when I post" on the prayer recorder. */
+.voice-recorder form .voice-tell { display: flex; flex-direction: row; align-items: flex-start; gap: 14px; font-size: 17px; line-height: 1.45; }
+.voice-recorder form .voice-tell input { flex: none; width: 26px; height: 26px; min-height: 0; margin: 2px 0 0; padding: 0; box-shadow: none; }
+.voice-recorder form .voice-tell input:disabled + span { opacity: .75; }

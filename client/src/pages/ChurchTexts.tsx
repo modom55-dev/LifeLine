@@ -98,7 +98,7 @@ export function TextsJoinPage() {
 }
 
 const blank = { name: "", phone: "", alsoListedAs: "", news: true, serving: false };
-const prayerText = () => {
+export const prayerText = () => {
   const day = new Date().toLocaleDateString("en-US", { weekday: "long" });
   return `Bishop's ${day} prayer is ready. Tap to listen: ${window.location.origin}/c/wholelife/prayer`;
 };

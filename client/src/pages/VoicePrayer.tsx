@@ -6,6 +6,7 @@ import { trpc } from "@/lib/trpc";
 import Brand from "@/components/Brand";
 import { useTextSize } from "@/components/TextSize";
 import { LoadingState, ErrorState } from "./Access";
+import { prayerText } from "./ChurchTexts";
 
 const day = (d: Date | string) => new Date(d).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -94,6 +95,21 @@ export function VoicePrayerAdmin() {
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [posted, setPosted] = useState(false);
+  // "Text everyone when I post": starts unchecked every time, so practice never goes out.
+  const [tell, setTell] = useState(false);
+  const texts = trpc.texts.overview.useQuery(undefined, { retry: false });
+  const people = texts.data?.groups.find(g => g.id === 0)?.people ?? 0;
+  const sendText = trpc.texts.send.useMutation({
+    onSuccess: r => {
+      setPosted(false);
+      toast.success(`Posted, and the text is on its way to ${r.people} ${r.people === 1 ? "person" : "people"}.`);
+      utils.texts.invalidate();
+    },
+    onError: e => {
+      toast.error(`The prayer is posted, but the text didn't go out. ${e.message.startsWith("[") ? "" : e.message}`);
+      utils.texts.invalidate();
+    },
+  });
   const recorder = useRef<MediaRecorder | null>(null);
   const url = useRef("");
   const keep = (blob: Blob, seconds: number) => {
@@ -101,6 +117,7 @@ export function VoicePrayerAdmin() {
     url.current = blob.size ? URL.createObjectURL(blob) : "";
     setTake(blob.size ? { blob, url: url.current, seconds } : null);
     setPosted(false);
+    setTell(false);
   };
   useEffect(
     () => () => {
@@ -140,9 +157,11 @@ export function VoicePrayerAdmin() {
   };
   const save = trpc.voice.save.useMutation({
     onSuccess: async () => {
+      const alsoText = tell;
       keep(new Blob(), 0);
       setPosted(true);
-      toast.success("The prayer is posted.");
+      if (alsoText) sendText.mutate({ body: prayerText(), groupId: 0, people });
+      else toast.success("The prayer is posted.");
       await refresh();
     },
     onError: fail,
@@ -152,6 +171,13 @@ export function VoicePrayerAdmin() {
   if (q.isLoading) return <LoadingState />;
   if (q.error) return <ErrorState message={q.error.message} retry={() => q.refetch()} />;
   const d = q.data!;
+  const why = !texts.data?.approved
+    ? "Ready once the church number is approved for texting."
+    : !d.open
+      ? "First open the prayers to everyone, below."
+      : !people
+        ? "Nobody has signed up for church texts yet."
+        : "";
   const textsPage = pilot.data?.isOwner ? "/admin/texts?prayer=1" : "/texts?prayer=1";
   return (
     <>
@@ -198,9 +224,17 @@ export function VoicePrayerAdmin() {
               Who is praying
               <input value={speaker} onChange={e => setSpeaker(e.target.value)} required minLength={2} maxLength={120} />
             </label>
+            <label className="voice-tell">
+              <input type="checkbox" checked={tell && !why} disabled={Boolean(why)} onChange={e => setTell(e.target.checked)} />
+              <span>
+                <strong>Text everyone when I post</strong>
+                <br />
+                {why || `${people} ${people === 1 ? "person gets" : "people get"} the link. Leave this off when you're practicing.`}
+              </span>
+            </label>
             <div className="voice-buttons">
               <button className="button primary" disabled={save.isPending}>
-                {save.isPending ? <Loader2 className="spin" size={18} /> : <Send size={18} />} Post this prayer
+                {save.isPending ? <Loader2 className="spin" size={18} /> : <Send size={18} />} {tell && !why ? "Post and text everyone" : "Post this prayer"}
               </button>
               <button type="button" className="button secondary" disabled={save.isPending} onClick={() => keep(new Blob(), 0)}>
                 <RotateCcw size={17} /> Start over
