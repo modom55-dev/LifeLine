@@ -79,9 +79,7 @@ export function TextsJoinPage() {
               About 2 to 5 texts a week. Message and data rates may apply. Reply STOP to stop or HELP for help. Signing
               up is your choice and isn't required to attend or serve. We don't sell or share your number. See our{" "}
               <a href="/privacy/">privacy policy</a> and{" "}
-              <a href="https://www.wholelifechurch.org/sms-terms" target="_blank" rel="noopener noreferrer">
-                text terms
-              </a>
+              <a href="/text-terms/">text terms</a>
               .
             </p>
             {join.error && (
