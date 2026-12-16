@@ -10,6 +10,8 @@ import {
   varchar,
   index,
   customType,
+  primaryKey,
+  uniqueIndex,
 } from "drizzle-orm/mysql-core";
 import type { Bulletin } from "../shared/bulletin";
 
@@ -322,4 +324,84 @@ export const eventSignups = mysqlTable(
     createdAt: datetime("createdAt", { mode: "date", fsp: 3 }).notNull(),
   },
   table => [index("eventSignups_church_event_idx").on(table.churchId, table.eventDate)]
+);
+
+/** Group chats for ministries. Only people the church adds can open them. */
+export const chatGroups = mysqlTable(
+  "chatGroups",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    churchId: int("churchId")
+      .notNull()
+      .references(() => churches.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 80 }).notNull(),
+    description: varchar("description", { length: 200 }).default("").notNull(),
+    /** Everyone with a chat code is in this group. */
+    everyone: boolean("everyone").default(false).notNull(),
+    /** Only the group's leaders can post. */
+    leadersPost: boolean("leadersPost").default(false).notNull(),
+    sort: int("sort").default(0).notNull(),
+  },
+  table => [uniqueIndex("chatGroups_church_name").on(table.churchId, table.name)]
+);
+export const chatPeople = mysqlTable(
+  "chatPeople",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    churchId: int("churchId")
+      .notNull()
+      .references(() => churches.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 120 }).notNull(),
+    /** Null until the church gives this person a code. The code itself is never stored. */
+    codeHash: varchar("codeHash", { length: 64 }),
+    active: boolean("active").default(true).notNull(),
+    createdAt: datetime("createdAt", { mode: "date", fsp: 3 }).notNull(),
+  },
+  table => [
+    uniqueIndex("chatPeople_church_name").on(table.churchId, table.name),
+    uniqueIndex("chatPeople_church_code").on(table.churchId, table.codeHash),
+  ]
+);
+export const chatMembers = mysqlTable(
+  "chatMembers",
+  {
+    groupId: int("groupId")
+      .notNull()
+      .references(() => chatGroups.id, { onDelete: "cascade" }),
+    personId: int("personId")
+      .notNull()
+      .references(() => chatPeople.id, { onDelete: "cascade" }),
+    leader: boolean("leader").default(false).notNull(),
+  },
+  table => [primaryKey({ columns: [table.groupId, table.personId] })]
+);
+/** personId 0 is the church owner, who signs in with Google instead of a code. */
+export const chatMessages = mysqlTable(
+  "chatMessages",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    groupId: int("groupId")
+      .notNull()
+      .references(() => chatGroups.id, { onDelete: "cascade" }),
+    personId: int("personId").notNull(),
+    authorName: varchar("authorName", { length: 120 }).notNull(),
+    kind: mysqlEnum("kind", ["message", "cover", "availability"]).default("message").notNull(),
+    body: text("body").notNull(),
+    createdAt: datetime("createdAt", { mode: "date", fsp: 3 }).notNull(),
+    reportedAt: datetime("reportedAt", { mode: "date", fsp: 3 }),
+    removedAt: datetime("removedAt", { mode: "date", fsp: 3 }),
+  },
+  table => [index("chatMessages_group_idx").on(table.groupId, table.id)]
+);
+export const chatAnswers = mysqlTable(
+  "chatAnswers",
+  {
+    messageId: int("messageId")
+      .notNull()
+      .references(() => chatMessages.id, { onDelete: "cascade" }),
+    personId: int("personId").notNull(),
+    name: varchar("name", { length: 120 }).notNull(),
+    answer: mysqlEnum("answer", ["yes", "no", "maybe"]).notNull(),
+  },
+  table => [primaryKey({ columns: [table.messageId, table.personId] })]
 );

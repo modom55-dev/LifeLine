@@ -53,3 +53,11 @@ Leaders and paid volunteers check in and out at `/checkin`. Only people added in
 - **Prayer Wall:** members share a request for the wall or for church leaders only. Leaders approve at `/admin/wall` (or `/wall` for approved alert senders). Requests stay up 30 days. Phone numbers and leaders-only requests never reach members.
 - **Event sign-ups:** special in-person events in the bulletin get an "I'm coming" button (rules in `shared/events.ts`). Leaders see head counts at `/admin/signups` or `/signups`.
 - **Devotional:** the app reads the **Devotional** tab of the team's Weekly Bulletin sheet every few minutes (`server/devotional.ts`), so posting a new week needs no code push. An incomplete tab is ignored and the last good devotional stays. If nothing new is in by Sunday 8 PM, `ALERT_EMAILS` gets one email. The built-in `devotional.json` is the fallback.
+
+## Group chats (Dec 2026)
+Ministry chats at `/c/wholelife/groups`; the owner manages them at `/admin/groups` (`server/groupChat.ts`, `client/src/pages/Groups.tsx`).
+- **Closed until the owner opens them.** While closed, only the signed-in owner sees the button or any chat.
+- People sign in once with a personal 6-digit code the owner makes for them. Only a hash of the code is stored. A new code, or removing the person, signs their phone out.
+- People see only their own groups. Phone numbers are never stored or shown. Adults only. Members can report a message; leaders and the owner can remove one.
+- **Names live only in the database, never in this repository.** Add them by pasting a list: `[Group name]` on its own line, then one name per line, `*` before a leader.
+- "Need cover" and "Availability" posts collect answers. There are no phone notifications for chats yet.

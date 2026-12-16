@@ -49,6 +49,7 @@ import {
   waitingCount,
 } from "./prayerWall";
 import { cancelInput, cancelSignup, removeSignup, saveSignup, signupInput, signupsByEvent } from "./eventSignups";
+import * as chat from "./groupChat";
 import { listPrayerMessages, streamRecording } from "./prayerLine";
 import { prayerMessages, staffMembers } from "../drizzle/schema";
 import {
@@ -205,7 +206,7 @@ function requireMutationHeader(ctx: TrpcContext) {
 const rateBuckets = new Map<string, { attempts: number; expires: number }>();
 const RATE_WINDOW = 15 * 60 * 1000;
 const MAX_BUCKETS = 1000;
-function limitAttempt(ctx: TrpcContext, operation: "claim" | "redeem" | "card" | "ad" | "push" | "checkin" | "punch" | "wall" | "pray" | "signup") {
+function limitAttempt(ctx: TrpcContext, operation: "claim" | "redeem" | "card" | "ad" | "push" | "checkin" | "punch" | "wall" | "pray" | "signup" | "chat") {
   const now = Date.now();
   for (const [key, value] of rateBuckets)
     if (value.expires <= now) rateBuckets.delete(key);
@@ -221,7 +222,7 @@ function limitAttempt(ctx: TrpcContext, operation: "claim" | "redeem" | "card" |
   }
   bucket.attempts += 1;
   // On Sunday the whole church shares one Wi-Fi address, so member actions need generous limits.
-  const limit = operation === "signup" ? 200 : operation === "pray" ? 600 : operation === "wall" ? 40 : operation === "claim" ? 10 : operation === "card" ? 60 : operation === "ad" ? 5 : operation === "push" ? 30 : operation === "checkin" ? 30 : operation === "punch" ? 200 : 20;
+  const limit = operation === "chat" ? 1500 : operation === "signup" ? 200 : operation === "pray" ? 600 : operation === "wall" ? 40 : operation === "claim" ? 10 : operation === "card" ? 60 : operation === "ad" ? 5 : operation === "push" ? 30 : operation === "checkin" ? 30 : operation === "punch" ? 200 : 20;
   if (bucket.attempts > limit) {
     throw new TRPCError({
       code: "TOO_MANY_REQUESTS",
@@ -1046,6 +1047,108 @@ export const eventsRouter = router({
   signups: senderProcedure.query(async ({ ctx }) => signupsByEvent(await database(), ctx.church.id)),
   remove: leaderMutation.input(itemId).mutation(async ({ ctx, input }) => {
     await removeSignup(await database(), ctx.church.id, input.id);
+    return { success: true as const };
+  }),
+});
+
+// ---- Group chats ----
+
+const chatCookie = (ctx: TrpcContext) => {
+  try {
+    return parse(ctx.req.headers.cookie ?? "")[chat.CHAT_COOKIE] ?? null;
+  } catch {
+    return null;
+  }
+};
+/** The owner always; anyone else only with a code, and only once the owner opens the chats. */
+async function chatViewer(ctx: TrpcContext, church: ChurchRow): Promise<chat.Viewer | null> {
+  if (isOwner(ctx, church)) return { personId: chat.OWNER_PERSON, name: "Bishop Odom", owner: true };
+  const db = await database();
+  if (!(await chat.chatsOpen(db, church.id))) return null;
+  const person = await chat.personFromToken(db, church.id, chatCookie(ctx));
+  return person ? { personId: person.id, name: person.name, owner: false } : null;
+}
+const chatProcedure = publicProcedure.use(async ({ ctx, next }) => {
+  const church = await pilotChurch();
+  const viewer = await chatViewer(ctx, church);
+  if (!viewer) throw new TRPCError({ code: "UNAUTHORIZED", message: "Enter your group code to open the chats." });
+  return next({ ctx: { ...ctx, church, viewer } });
+});
+const chatMutation = chatProcedure.use(({ ctx, next }) => {
+  requireMutationHeader(ctx);
+  limitAttempt(ctx, "chat");
+  return next();
+});
+const notInGroup = () => new TRPCError({ code: "FORBIDDEN", message: "That isn't available to you in this group." });
+const done = (ok: boolean) => {
+  if (!ok) throw notInGroup();
+  return { success: true as const };
+};
+const personRef = z.object({ personId: z.number().int().positive() });
+
+export const chatRouter = router({
+  /** closed = the owner hasn't opened the chats; signin = this phone needs a code. */
+  me: publicProcedure.query(async ({ ctx }) => {
+    const church = await pilotChurch();
+    const viewer = await chatViewer(ctx, church);
+    if (viewer) return { state: viewer.owner ? ("owner" as const) : ("member" as const), name: viewer.name };
+    return { state: (await chat.chatsOpen(await database(), church.id)) ? ("signin" as const) : ("closed" as const), name: "" };
+  }),
+  signIn: pinMutation
+    .input(z.object({ code: z.string().regex(/^\d{6}$/, "Enter your 6-digit code.") }))
+    .mutation(async ({ ctx, input }) => {
+      const church = await pilotChurch();
+      const db = await database();
+      const person = (await chat.chatsOpen(db, church.id)) ? await chat.personFromCode(db, church.id, input.code) : null;
+      if (!person) throw new TRPCError({ code: "FORBIDDEN", message: "That code didn't match. Check it and try again." });
+      ctx.res.cookie(chat.CHAT_COOKIE, chat.chatToken(person.id, person.codeHash!), { ...staffCookieOptions, maxAge: chat.CHAT_COOKIE_MS });
+      return { name: person.name as string };
+    }),
+  signOut: mutationProcedure.mutation(({ ctx }) => {
+    ctx.res.clearCookie(chat.CHAT_COOKIE, staffCookieOptions);
+    return { success: true as const };
+  }),
+  groups: chatProcedure.query(async ({ ctx }) => {
+    const db = await database();
+    if (ctx.viewer.owner) await chat.ensureGroups(db, ctx.church.id);
+    return chat.listGroups(db, ctx.church.id, ctx.viewer);
+  }),
+  thread: chatProcedure.input(z.object({ groupId: z.number().int().positive() })).query(async ({ ctx, input }) => {
+    const found = await chat.thread(await database(), ctx.church.id, ctx.viewer, input.groupId);
+    if (!found) throw notInGroup();
+    return found;
+  }),
+  post: chatMutation.input(chat.postInput).mutation(async ({ ctx, input }) => done(await chat.post(await database(), ctx.church.id, ctx.viewer, input))),
+  answer: chatMutation.input(chat.answerInput).mutation(async ({ ctx, input }) => done(await chat.answer(await database(), ctx.church.id, ctx.viewer, input))),
+  remove: chatMutation.input(itemId).mutation(async ({ ctx, input }) => done(await chat.removeMessage(await database(), ctx.church.id, ctx.viewer, input.id))),
+  report: chatMutation.input(itemId).mutation(async ({ ctx, input }) => done(await chat.reportMessage(await database(), ctx.church.id, ctx.viewer, input.id))),
+
+  // Only the owner manages who is in the chats.
+  admin: ownerProcedure.query(async ({ ctx }) => {
+    const db = await database();
+    await chat.ensureGroups(db, ctx.church.id);
+    return chat.chatAdmin(db, ctx.church.id);
+  }),
+  setOpen: ownerMutation.input(z.object({ open: z.boolean() })).mutation(async ({ ctx, input }) => {
+    await chat.setChatsOpen(await database(), ctx.church.id, input.open);
+    return { success: true as const };
+  }),
+  addPeople: ownerMutation
+    .input(z.object({ text: z.string().min(1, "Paste or type at least one name.").max(30000), group: z.string().max(80).optional() }))
+    .mutation(async ({ ctx, input }) => chat.importRoster(await database(), ctx.church.id, input.text, input.group)),
+  setMember: ownerMutation
+    .input(personRef.extend({ groupId: z.number().int().positive(), role: z.enum(["leader", "member", "out"]) }))
+    .mutation(async ({ ctx, input }) => {
+      await chat.setMember(await database(), ctx.church.id, input.groupId, input.personId, input.role);
+      return { success: true as const };
+    }),
+  makeCode: ownerMutation.input(personRef).mutation(async ({ ctx, input }) => {
+    const made = await chat.makeCode(await database(), ctx.church.id, input.personId);
+    if (!made) throw new TRPCError({ code: "NOT_FOUND", message: "Person not found." });
+    return made;
+  }),
+  removePerson: ownerMutation.input(personRef).mutation(async ({ ctx, input }) => {
+    await chat.removePerson(await database(), ctx.church.id, input.personId);
     return { success: true as const };
   }),
 });

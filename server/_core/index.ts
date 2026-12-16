@@ -58,9 +58,11 @@ async function startServer() {
   // when the sheet has nothing newer.
   app.get("/devotional/devotional.json", async (_req, res, next) => {
     const fromSheet = await currentDevotional();
-    if (!fromSheet || fromSheet.weekOf <= builtInDevotionalWeek()) return next();
+    const builtIn = builtInDevotionalWeek();
+    if (!fromSheet || fromSheet.weekOf < builtIn) return next();
     res.set("Cache-Control", "no-store");
-    res.json(fromSheet);
+    // The PDF shipped with the app belongs to the built-in week only.
+    res.json(fromSheet.weekOf === builtIn ? { ...fromSheet, pdf: "/devotional/weekly-devotional.pdf" } : fromSheet);
   });
   registerPrayerLineRoutes(app, prayerLineDeps);
   app.get("/api/prayer/recording/:id", async (req, res) => {

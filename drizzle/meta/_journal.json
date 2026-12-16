@@ -78,6 +78,13 @@
       "when": 1797418800000,
       "tag": "0010_prayer_wall_events",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "5",
+      "when": 1797422400000,
+      "tag": "0011_group_chats",
+      "breakpoints": true
     }
   ]
 }

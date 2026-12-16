@@ -1,4 +1,4 @@
-import { ArrowLeft, LockKeyhole, LogOut, HeartHandshake, Newspaper, Share2, MessageCircleHeart, UserCheck, HandHeart, ALargeSmall } from "lucide-react";
+import { ArrowLeft, LockKeyhole, LogOut, HeartHandshake, Newspaper, Share2, MessageCircleHeart, UserCheck, HandHeart, ALargeSmall, MessagesSquare } from "lucide-react";
 import { toast } from "sonner";
 import { setupPushAlerts, shareLifeLine } from "@/lib/native";
 import { useEffect, useState } from "react";
@@ -26,6 +26,8 @@ export default function Member() {
   const pushConfig = trpc.push.config.useQuery(undefined, { staleTime: Infinity });
   // Staff check-in shows only on phones of people the church office designated.
   const staff = trpc.checkin.me.useQuery(undefined, { retry: false });
+  // Group chats show once the owner opens them; until then only the owner sees the button.
+  const chat = trpc.chat.me.useQuery(undefined, { retry: false });
   const registerPush = trpc.push.register.useMutation();
   const pushOn = pushConfig.data?.registration === true;
   useEffect(() => {
@@ -127,6 +129,11 @@ export default function Member() {
                 </span>
               </a>
             </div>
+            {chat.data && chat.data.state !== "closed" && (
+              <Link href="/c/wholelife/groups" className="button secondary group-chats-button no-print">
+                <MessagesSquare size={20} /> Group chats
+              </Link>
+            )}
             {staff.data && (
               <Link href="/checkin" className="button primary staff-checkin-button no-print">
                 <UserCheck size={18} /> Staff check-in

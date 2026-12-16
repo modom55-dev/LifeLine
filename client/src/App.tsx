@@ -9,6 +9,7 @@ import NotFound from "./pages/NotFound";
 import { AlertsPage } from "./pages/Alerts";
 import { PrayerLinePage } from "./pages/PrayerLine";
 import { SignupsPage, WallPage } from "./pages/Community";
+import { GroupPage, GroupsPage } from "./pages/Groups";
 import { StaffCheckinPage, StaffLogPage } from "./pages/StaffCheckin";
 
 export default function App() {
@@ -20,6 +21,8 @@ export default function App() {
         <Route path="/admin" component={Workspace} />
         <Route path="/admin/:section" component={Workspace} />
         <Route path="/c/wholelife/newsletter" component={Newsletter} />
+        <Route path="/c/wholelife/groups" component={GroupsPage} />
+        <Route path="/c/wholelife/groups/:id" component={GroupPage} />
         <Route path="/c/wholelife" component={Member} />
         <Route path="/access" component={Access} />
         <Route path="/alerts" component={AlertsPage} />
