@@ -33,7 +33,7 @@ export function ErrorState({
   return (
     <div className="loading-state">
       <ShieldCheck size={32} />
-      <h2>We couldn’t load the pilot.</h2>
+      <h2>We couldn’t open this page.</h2>
       <p>{message}</p>
       <button className="button primary" onClick={retry}>
         Try again

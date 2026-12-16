@@ -91,7 +91,7 @@ type Line = "main" | "prayer";
 const MAP_TEXT =
   "WholeLife Community Church, 105 Church Street, Totowa, NJ 07512. Map: https://maps.google.com/?q=105+Church+Street+Totowa+NJ+07512 See you Sunday at 11 AM! Reply STOP to opt out";
 const page = (title: string, body: string) =>
-  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WholeLife message</title><style>body{font:19px/1.5 system-ui,sans-serif;background:#eef3f9;color:#0b2c4d;margin:0;padding:24px}main{max-width:460px;margin:auto;background:#fff;border-radius:18px;padding:24px}h1{font-size:25px;margin:0 0 8px}audio{width:100%;margin:8px 0}.call{display:block;text-align:center;background:#0b2c4d;color:#fff;padding:14px;border-radius:12px;text-decoration:none;font-weight:700}</style></head><body><main><h1>${xml(title)}</h1>${body}</main></body></html>`;
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WholeLife message</title><style>body{font:19px/1.5 system-ui,sans-serif;background:#eef3f9;color:#0b2c4d;margin:0;padding:24px}main{max-width:460px;margin:auto;background:#fff;border-radius:18px;padding:24px}h1{font-size:25px;margin:0 0 8px}audio{width:100%;margin:8px 0}.call{display:block;text-align:center;background:#0b2c4d;color:#fff;padding:14px;border-radius:12px;text-decoration:none;font-weight:700}</style></head><body><main><h1>${xml(title)}</h1>${body}<p><a href="/c/wholelife">Open LifeLine</a></p></main></body></html>`;
 
 export function registerPrayerLineRoutes(
   app: Express,

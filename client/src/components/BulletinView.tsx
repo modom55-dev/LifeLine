@@ -253,7 +253,7 @@ export default function BulletinView({
               target="_blank"
               rel="noopener noreferrer"
             >
-              Open church giving <ArrowUpRight size={15} />
+              Give now <ArrowUpRight size={15} />
             </a>
           ) : (
             <p>Giving link not yet provided by the church.</p>
@@ -269,7 +269,7 @@ export default function BulletinView({
               target="_blank"
               rel="noopener noreferrer"
             >
-              Watch the livestream <ArrowUpRight size={15} />
+              Watch live <ArrowUpRight size={15} />
             </a>
           ) : (
             <p>Livestream link not yet provided by the church.</p>

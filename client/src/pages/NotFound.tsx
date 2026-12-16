@@ -3,6 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { AlertCircle, Home } from "lucide-react";
 import { useEffect } from "react";
 import { useLocation } from "wouter";
+import { forgetPage } from "@/components/NavBar";
 
 // Hosting answers this path with HTTP 404 while still serving the app.
 const NOT_FOUND_PATH = "/404";
@@ -20,6 +21,7 @@ export default function NotFound() {
 
     // Full-page navigation: a client-side route change sends no request, so no 404 status.
     if (window.location.pathname.replace(/\/$/, "") !== NOT_FOUND_PATH) {
+      forgetPage(window.location.pathname);
       window.location.replace(NOT_FOUND_PATH);
     }
 
@@ -27,7 +29,7 @@ export default function NotFound() {
   }, []);
 
   const handleGoHome = () => {
-    setLocation("/");
+    setLocation("/c/wholelife");
   };
 
   return (

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Megaphone,
   Briefcase,
@@ -64,14 +64,29 @@ export function Disclaimer({ text }: { text: string }) {
 }
 
 export function AdPhotos({ ids, title }: { ids: number[]; title: string }) {
+  const viewer = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(0);
   if (!ids?.length) return null;
   return (
     <div className="ad-photos">
       {ids.map((id, i) => (
-        <a key={id} href={`/api/ads/photo/${id}`} target="_blank" rel="noopener noreferrer">
-          <img src={`/api/ads/photo/${id}`} alt={`${title} photo ${i + 1}`} loading="lazy" />
-        </a>
+        <button
+          key={id}
+          type="button"
+          onClick={() => {
+            setOpen(i);
+            viewer.current?.showModal();
+          }}
+        >
+          <img src={`/api/ads/photo/${id}`} alt={`${title} photo ${i + 1}. Tap to enlarge`} loading="lazy" />
+        </button>
       ))}
+      <dialog ref={viewer} className="photo-viewer" aria-label={`${title} photo`} onClick={e => e.target === viewer.current && viewer.current?.close()}>
+        <form method="dialog">
+          <button className="button primary">Close</button>
+        </form>
+        <img src={`/api/ads/photo/${ids[open] ?? ids[0]}`} alt={`${title} photo ${open + 1}`} />
+      </dialog>
     </div>
   );
 }

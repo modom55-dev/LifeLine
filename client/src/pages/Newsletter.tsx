@@ -51,9 +51,6 @@ export default function Newsletter() {
   return (
     <div className="newsletter-page">
       <div className="newsletter-actions no-print">
-        <button className="nl-chip" onClick={() => navigate("/c/wholelife")}>
-          <ArrowLeft size={18} /> Bulletin
-        </button>
         <div>
           <button className="nl-chip" onClick={() => copyText(newsletter(b, church))}>
             <Copy size={18} /> Copy text

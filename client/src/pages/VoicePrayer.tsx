@@ -62,9 +62,6 @@ export function VoicePrayerPage() {
           <a href="/c/wholelife#prayer-wall">Share a request on the Prayer Wall</a> or text{" "}
           <a href="sms:+18666557729">(866) 655-PRAY</a>.
         </p>
-        <Link href="/c/wholelife" className="text-button chat-back">
-          <ArrowLeft size={18} /> Go to the bulletin
-        </Link>
       </main>
     </div>
   );

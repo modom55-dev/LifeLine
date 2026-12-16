@@ -40,7 +40,7 @@ export default function ChurchReference({
         <ChurchLogo className="church-reference-logo" />
         <div>
           <span className="eyebrow">OUR CHURCH</span>
-          <strong>WholeLife, beyond the bulletin.</strong>
+          <strong>About WholeLife</strong>
         </div>
         <ChevronDown size={18} />
       </summary>

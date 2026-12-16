@@ -173,7 +173,7 @@
       '<div class="ref">' + esc(d.scripture) + "</div>" +
       (d.preacher ? '<div class="preacher">' + esc(d.preacher) + "</div>" : "") +
       '<div class="actions">' +
-        (d.pdf ? '<a class="btn" href="' + esc(d.pdf) + '" target="_blank" rel="noopener">Open large-print PDF</a>' : '<button class="btn" type="button" onclick="window.print()">Print or save a copy</button>') +
+        (d.pdf ? '<a class="btn" data-pdf href="' + esc(d.pdf) + '" target="_blank" rel="noopener">Open large-print PDF</a>' : '<button class="btn" type="button" onclick="window.print()">Print or save a copy</button>') +
       "</div></section>";
 
     h += '<nav class="jump" aria-label="Jump to a day">';
@@ -255,6 +255,18 @@
     window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   });
 })();
+
+  // On an iPhone home-screen app a PDF fills the screen with no way back, so offer Save, Print or Share instead.
+  if (navigator.standalone) document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[data-pdf]");
+    if (!a) return;
+    e.preventDefault();
+    fetch(a.href).then(function (r) { return r.blob(); }).then(function (b) {
+      var f = new File([b], "WholeLife Weekly Devotional.pdf", { type: "application/pdf" });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f] });
+      window.print();
+    }).catch(function () { /* closed the share sheet */ });
+  });
 </script>
 </body>
 </html>

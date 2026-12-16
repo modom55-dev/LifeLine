@@ -342,7 +342,7 @@ export default function StaffLog() {
           <h1>Staff check-in</h1>
           <p>
             Only the leaders and paid volunteers you add here can check in. They enter their PIN once at{" "}
-            <a href={checkinUrl}>{checkinUrl.replace(/^https?:\/\//, "")}</a>; their phone remembers them after that, and a <b>Staff check-in</b>
+            <a href={checkinUrl}>{checkinUrl.replace(/^https?:\/\//, "")}</a>; their phone remembers them after that, and a <b>Staff check-in</b>{" "}
             button shows on LifeLine for them only. Members never see it. Every check-in saves the time and the phone's location.
           </p>
         </div>

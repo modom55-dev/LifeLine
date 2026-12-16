@@ -26,9 +26,6 @@ export function TextsJoinPage() {
         <Brand />
       </header>
       <main className="member-main">
-        <Link href="/c/wholelife" className="text-button chat-back">
-          <ArrowLeft size={18} /> Go to the bulletin
-        </Link>
         <span className="eyebrow">STAY CONNECTED</span>
         <h1 className="chat-title">Get texts from the church</h1>
         {join.isSuccess ? (

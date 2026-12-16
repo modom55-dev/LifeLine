@@ -2,6 +2,7 @@ import { Toaster } from "sonner";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import BackToTop from "./components/BackToTop";
+import NavBar from "./components/NavBar";
 import Workspace from "./pages/Workspace";
 import Member from "./pages/Member";
 import Newsletter from "./pages/Newsletter";
@@ -19,6 +20,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <Toaster position="bottom-right" richColors />
+      <NavBar />
       <Switch>
         <Route path="/" component={Workspace} />
         <Route path="/admin" component={Workspace} />

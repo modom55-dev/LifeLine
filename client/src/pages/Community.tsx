@@ -182,15 +182,11 @@ function Standalone({ title, children }: { title: string; children: ReactNode })
       <main className="member-main alerts-standalone">
         {pilot.data?.authenticated ? (
           <>
-            <nav className="leader-tabs no-print" aria-label="Leader pages">
-              <a href="/leaders">All leader pages</a>
-              <a href="/wall">
-                <HandHeart size={17} /> Prayer Wall
-              </a>
-              <a href="/signups">
-                <CalendarCheck size={17} /> Event sign-ups
-              </a>
-            </nav>
+            {window.location.pathname !== "/leaders" && (
+              <nav className="leader-tabs no-print" aria-label="Leader pages">
+                <a href="/leaders">All leader pages</a>
+              </nav>
+            )}
             {children}
           </>
         ) : (
@@ -237,9 +233,6 @@ export function LeadersPage() {
               </a>
             ))}
           </div>
-          <a className="text-button" href="/c/wholelife">
-            Go to the bulletin
-          </a>
         </>
       ) : (
         <section className="empty-state">

@@ -33,7 +33,7 @@ function markRead(groupId: number, messageId: number) {
   }
 }
 
-function Shell({ back, backLabel, children }: { back: string; backLabel: string; children: React.ReactNode }) {
+function Shell({ children }: { children: React.ReactNode }) {
   useTextSize();
   return (
     <div className="member-page chat-page">
@@ -41,9 +41,6 @@ function Shell({ back, backLabel, children }: { back: string; backLabel: string;
         <Brand />
       </header>
       <main className="member-main">
-        <Link href={back} className="text-button chat-back">
-          <ArrowLeft size={18} /> {backLabel}
-        </Link>
         {children}
       </main>
     </div>
@@ -104,7 +101,7 @@ function Gate({ children }: { children: (me: { state: string; name: string }) =>
 
 export function GroupsPage() {
   return (
-    <Shell back={HOME} backLabel="Back to the bulletin">
+    <Shell>
       <span className="eyebrow">SERVING TOGETHER</span>
       <h1 className="chat-title">Group chats</h1>
       <Gate>{me => <GroupList me={me} />}</Gate>
@@ -158,7 +155,7 @@ export function GroupPage() {
   const { id } = useParams<{ id: string }>();
   const groupId = Number(id);
   return (
-    <Shell back={GROUPS} backLabel="All groups">
+    <Shell>
       <Gate>{() => <Thread groupId={groupId} />}</Gate>
     </Shell>
   );
