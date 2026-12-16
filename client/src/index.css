@@ -4809,3 +4809,9 @@ textarea {
   .member-page-footer { padding-bottom: 84px; }
   .newsletter-page { padding-bottom: 90px; }
 }
+
+/* ---- Approved leaders ---- */
+.leaders-card { margin-bottom: 22px; }
+.leaders-card form { display: grid; gap: 12px; margin-top: 14px; justify-items: start; }
+.leaders-card label { width: 100%; max-width: 440px; }
+.leader-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid var(--border); font-size: 16px; overflow-wrap: anywhere; }

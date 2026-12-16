@@ -165,6 +165,7 @@ describe.sequential(
         "canActivateByEmail",
         "church",
         "hasMemberAccess",
+        "isLeader",
         "isOwner",
         "launched",
         "ownerClaimed",
@@ -775,6 +776,34 @@ describe.sequential(
       } finally {
         await owner.pilot.setLaunched({ open: false });
         await db.delete(connectionCards).where(eq(connectionCards.churchId, churchId));
+      }
+    });
+
+    it("lets in only the Google emails the owner approved, and only to leader pages", async () => {
+      const email = "approved.leader@example.com";
+      const setUser = (v: { email: string | null; loginMethod: string }) =>
+        db.update(users).set(v).where(eq(users.openId, openIds[1]));
+      const me = async () => (await request({ session: tokens[1] })).caller;
+      try {
+        await setUser({ email, loginMethod: "google" });
+        await expect((await me()).wall.queue()).rejects.toMatchObject(errorCode("FORBIDDEN"));
+        await expect((await me()).leaders.add({ email })).rejects.toMatchObject(errorCode("FORBIDDEN"));
+        await owner.leaders.add({ email: " Approved.Leader@Example.com " });
+        expect(await owner.leaders.list()).toEqual([email]);
+        expect(await (await me()).wall.queue()).toEqual([]);
+        expect(await (await me()).pilot.status()).toMatchObject({ isLeader: true, isOwner: false });
+        await expect((await me()).bulletin.workspace()).rejects.toMatchObject(errorCode("FORBIDDEN"));
+        await expect((await me()).leaders.list()).rejects.toMatchObject(errorCode("FORBIDDEN"));
+        await expect((await me()).chat.admin()).rejects.toMatchObject(errorCode("FORBIDDEN"));
+        // The address must come from a Google sign-in, not any other way in.
+        await setUser({ email, loginMethod: "manus" });
+        await expect((await me()).wall.queue()).rejects.toMatchObject(errorCode("FORBIDDEN"));
+        await setUser({ email, loginMethod: "google" });
+        await owner.leaders.remove({ email });
+        await expect((await me()).wall.queue()).rejects.toMatchObject(errorCode("FORBIDDEN"));
+      } finally {
+        await owner.leaders.remove({ email });
+        await setUser({ email: null, loginMethod: "manus" });
       }
     });
   }

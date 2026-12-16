@@ -12,6 +12,61 @@ import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { copyText, Modal } from "@/components/Actions";
 
+/** Who may use the leader pages besides the owner. */
+function LeadersCard() {
+  const list = trpc.leaders.list.useQuery();
+  const utils = trpc.useUtils();
+  const [email, setEmail] = useState("");
+  const refresh = () => utils.leaders.list.invalidate();
+  const add = trpc.leaders.add.useMutation({
+    onSuccess: async () => {
+      setEmail("");
+      toast.success("Leader approved");
+      await refresh();
+    },
+    onError: e => toast.error(e.message),
+  });
+  const remove = trpc.leaders.remove.useMutation({ onSuccess: refresh, onError: e => toast.error(e.message) });
+  return (
+    <section className="form-card leaders-card">
+      <div className="form-card-heading">
+        <ShieldCheck size={19} />
+        <h2>Approved leaders</h2>
+      </div>
+      <p>
+        These people can approve prayers, see prayer line messages and event sign-ups, send alerts and manage staff
+        check-in. They sign in with Google at {window.location.host}/leaders
+      </p>
+      {list.data?.map(l => (
+        <div key={l} className="leader-row">
+          <span>{l}</span>
+          <button
+            className="button secondary"
+            disabled={remove.isPending}
+            onClick={() => window.confirm(`Remove ${l} from the approved leaders?`) && remove.mutate({ email: l })}
+          >
+            Remove
+          </button>
+        </div>
+      ))}
+      <form
+        onSubmit={e => {
+          e.preventDefault();
+          add.mutate({ email });
+        }}
+      >
+        <label>
+          Leader's Google email
+          <input type="email" value={email} onChange={e => setEmail(e.target.value)} required maxLength={200} />
+        </label>
+        <button className="button primary" disabled={add.isPending || !email.trim()}>
+          <Plus size={16} /> Approve leader
+        </button>
+      </form>
+    </section>
+  );
+}
+
 function LaunchCard() {
   const status = trpc.pilot.status.useQuery();
   const utils = trpc.useUtils();
@@ -128,6 +183,7 @@ export default function PilotAccess() {
         </span>
       </div>
       <LaunchCard />
+      <LeadersCard />
       <div className="access-management-grid">
         <section className="form-card">
           <div className="form-card-heading">

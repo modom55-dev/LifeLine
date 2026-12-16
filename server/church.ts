@@ -50,6 +50,7 @@ import {
 } from "./prayerWall";
 import { cancelInput, cancelSignup, removeSignup, saveSignup, signupInput, signupsByEvent } from "./eventSignups";
 import * as chat from "./groupChat";
+import { addLeader, isLeader, leaderInput, listLeaders, removeLeader } from "./leaders";
 import { listPrayerMessages, streamRecording } from "./prayerLine";
 import { prayerMessages, staffMembers } from "../drizzle/schema";
 import {
@@ -338,6 +339,7 @@ export const pilotRouter = router({
     const access = await hasMemberAccess(ctx, church);
     return {
       isOwner: owner,
+      isLeader: owner || (await canSendAlerts(ctx, church)),
       authenticated: Boolean(
         ctx.user && ctx.user.id > 0 && !ctx.user.openId.startsWith("cron_")
       ),
@@ -744,23 +746,31 @@ export async function adPhotoFor(ctx: TrpcContext, photoId: number) {
   return row.data as Buffer;
 }
 
-/** Owner, or a Google-verified address listed in ALERT_SENDER_EMAILS (e.g. the church administrator). */
+/** Owner, or a Google-verified address the owner approved (in LifeLine, or in ALERT_SENDER_EMAILS). */
 async function canSendAlerts(ctx: TrpcContext, church: ChurchRow) {
   if (isOwner(ctx, church)) return true;
   const email = ctx.user?.email?.toLowerCase() ?? "";
-  return Boolean(
-    email &&
-      ctx.user &&
-      ctx.user.id > 0 &&
-      ctx.user.loginMethod === "google" &&
-      pushConfig.senderEmails.includes(email)
-  );
+  if (!email || !ctx.user || ctx.user.id <= 0 || ctx.user.loginMethod !== "google") return false;
+  return pushConfig.senderEmails.includes(email) || isLeader(await database(), church.id, email);
 }
 const senderProcedure = protectedProcedure.use(async ({ ctx, next }) => {
   const church = await pilotChurch();
   if (!(await canSendAlerts(ctx, church)))
-    throw new TRPCError({ code: "FORBIDDEN", message: "Only church leaders can send alerts." });
+    throw new TRPCError({ code: "FORBIDDEN", message: "This page is for approved church leaders. Ask Bishop Odom to add your email." });
   return next({ ctx: { ...ctx, church } });
+});
+
+/** The owner's list of approved leaders. */
+export const leadersRouter = router({
+  list: ownerProcedure.query(async ({ ctx }) => listLeaders(await database(), ctx.church.id)),
+  add: ownerMutation.input(leaderInput).mutation(async ({ ctx, input }) => {
+    await addLeader(await database(), ctx.church.id, input.email);
+    return { success: true as const };
+  }),
+  remove: ownerMutation.input(leaderInput).mutation(async ({ ctx, input }) => {
+    await removeLeader(await database(), ctx.church.id, input.email);
+    return { success: true as const };
+  }),
 });
 
 export const pushRouter = router({

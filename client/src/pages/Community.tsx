@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CalendarCheck, Check, HandHeart, LockKeyhole, LogIn, Phone, Trash2 } from "lucide-react";
+import { BellRing, UserCheck, CalendarCheck, Check, HandHeart, LockKeyhole, LogIn, Phone, Trash2 } from "lucide-react";
 import { formatDate } from "@shared/bulletin";
 import { trpc } from "@/lib/trpc";
 import { startLogin } from "@/const";
@@ -180,6 +180,7 @@ function Standalone({ title, children }: { title: string; children: ReactNode })
         {pilot.data?.authenticated ? (
           <>
             <nav className="leader-tabs no-print" aria-label="Leader pages">
+              <a href="/leaders">All leader pages</a>
               <a href="/wall">
                 <HandHeart size={17} /> Prayer Wall
               </a>
@@ -202,6 +203,51 @@ function Standalone({ title, children }: { title: string; children: ReactNode })
     </div>
   );
 }
+/** Where approved leaders land after signing in. */
+export function LeadersPage() {
+  const pilot = trpc.pilot.status.useQuery();
+  const pages = [
+    { href: "/wall", icon: HandHeart, name: "Prayer Wall", text: "Approve prayer requests" },
+    { href: "/prayer", icon: Phone, name: "Prayer Line", text: "Texts and voicemails to (866) 655-PRAY" },
+    { href: "/signups", icon: CalendarCheck, name: "Event sign-ups", text: "Who is coming" },
+    { href: "/alerts", icon: BellRing, name: "Send an alert", text: "Message everyone with the phone app" },
+    { href: "/staff", icon: UserCheck, name: "Staff check-in", text: "Staff list, PINs and hours" },
+  ];
+  return (
+    <Standalone title="Leader pages">
+      {pilot.data?.isLeader ? (
+        <>
+          <h1 className="chat-title">Leader pages</h1>
+          <div className="chat-list">
+            {pages.map(p => (
+              <a key={p.href} href={p.href} className="chat-row">
+                <span className="chat-avatar" aria-hidden>
+                  <p.icon size={22} />
+                </span>
+                <span className="chat-row-text">
+                  <strong>{p.name}</strong>
+                  <small>{p.text}</small>
+                </span>
+              </a>
+            ))}
+          </div>
+          <a className="text-button" href="/c/wholelife">
+            Go to the bulletin
+          </a>
+        </>
+      ) : (
+        <section className="empty-state">
+          <h1>This account isn’t approved yet</h1>
+          <p>You’re signed in as {pilot.data?.userEmail}. Ask Bishop Odom to approve this email.</p>
+          <button className="button primary" onClick={() => startLogin()}>
+            <LogIn size={17} /> Use a different account
+          </button>
+        </section>
+      )}
+    </Standalone>
+  );
+}
+
 export const WallPage = () => (
   <Standalone title="Prayer Wall">
     <PrayerWallAdmin />

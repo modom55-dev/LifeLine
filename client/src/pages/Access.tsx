@@ -77,8 +77,10 @@ export default function Access() {
     }
   }, []);
   useEffect(() => {
-    if (status.data?.isOwner && !window.location.hash) navigate("/admin");
-  }, [status.data?.isOwner]);
+    if (window.location.hash) return;
+    if (status.data?.isOwner) navigate("/admin");
+    else if (status.data?.isLeader) navigate("/leaders");
+  }, [status.data?.isOwner, status.data?.isLeader]);
   if (status.isLoading) return <LoadingState />;
   if (status.error)
     return (
@@ -129,7 +131,7 @@ export default function Access() {
           </h2>
           <p className="muted">
             {s.launched
-              ? "This sign-in is for the church owner. Members don’t need to sign in to read the bulletin."
+              ? "This sign-in is for approved church leaders. Members don’t need to sign in to read the bulletin."
               : "This is a private, sample-data pilot. Only the owner and invited testers can open the bulletin."}
           </p>
           {s.launched && (
@@ -155,9 +157,9 @@ export default function Access() {
             <div className="access-form">
               {!s.authenticated ? (
                 <>
-                  <h3>Secure owner sign-in</h3>
+                  <h3>Leader sign-in</h3>
                   <p className="muted">
-                    Use your michaelhodomsr.com Google account. Only the church owner can edit or publish.
+                    Use the Google email Bishop Odom approved for you. Only the church owner can edit or publish.
                   </p>
                   <button
                     className="button primary wide"
@@ -226,17 +228,16 @@ export default function Access() {
                 </form>
               ) : (
                 <>
-                  <h3>Owner access only</h3>
+                  <h3>This account isn’t approved yet</h3>
                   <p className="muted">
-                    You’re signed in as {s.userEmail || s.userName}, but this account is not
-                    the activated church owner. Use the owner account or a
-                    tester invitation.
+                    You’re signed in as {s.userEmail || s.userName}. Ask Bishop Odom to approve this email, or sign in
+                    with a different Google account.
                   </p>
                   <button
                     className="button secondary"
                     onClick={() => startLogin()}
                   >
-                    Sign in with the owner account
+                    Use a different account
                   </button>
                 </>
               )}

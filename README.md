@@ -61,3 +61,6 @@ Ministry chats at `/c/wholelife/groups`; the owner manages them at `/admin/group
 - People see only their own groups. Phone numbers are never stored or shown. Adults only. Members can report a message; leaders and the owner can remove one.
 - **Names live only in the database, never in this repository.** Add them by pasting a list: `[Group name]` on its own line, then one name per line, `*` before a leader.
 - "Need cover" and "Availability" posts collect answers. There are no phone notifications for chats yet.
+
+## Approved leaders (Dec 2026)
+The owner approves leaders by Google email at `/admin/access` (`server/leaders.ts`). They sign in at `/leaders` and can use the Prayer Wall, Prayer Line, sign-ups, alerts and staff check-in, never the bulletin editor or group-chat roster. `ALERT_SENDER_EMAILS` still works too. Google sign-in must be set to External for emails outside michaelhodomsr.com.

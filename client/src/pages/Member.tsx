@@ -165,7 +165,7 @@ export default function Member() {
         <span>LifeLine · Powered by The O Factor</span>{" "}
         <span>
           <a href="/privacy/">Privacy</a> · <a href="/support/">Support</a>
-          {!status.data.isOwner && <> · <a href="/admin">Leader sign-in</a></>}
+          {!status.data.isOwner && <> · <a href="/leaders">Leader sign-in</a></>}
         </span>
       </footer>
     </div>

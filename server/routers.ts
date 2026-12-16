@@ -2,7 +2,7 @@ import { COOKIE_NAME } from "@shared/const";
 import { z } from "zod";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { publicProcedure, router } from "./_core/trpc";
-import { adsRouter, bulletinRouter, checkinRouter, connectRouter, mutationProcedure, pilotRouter, pushRouter, prayerRouter, wallRouter, eventsRouter, chatRouter } from "./church";
+import { adsRouter, bulletinRouter, checkinRouter, connectRouter, mutationProcedure, pilotRouter, pushRouter, prayerRouter, wallRouter, eventsRouter, chatRouter, leadersRouter } from "./church";
 
 export const appRouter = router({
   // Keep the starter health contract; this pilot deliberately has no email/notification feature.
@@ -25,6 +25,7 @@ export const appRouter = router({
   wall: wallRouter,
   events: eventsRouter,
   chat: chatRouter,
+  leaders: leadersRouter,
   bulletin: bulletinRouter,
   connect: connectRouter,
   ads: adsRouter,
