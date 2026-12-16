@@ -38,6 +38,17 @@ import {
   WANT_ADS_LABEL,
 } from "./wantAds";
 import { loadWeekFromSheet, SheetImportError, teamSheetId } from "./sheetImport";
+import {
+  addPrayer,
+  approvePrayer,
+  listForLeaders,
+  listWall,
+  prayerInput,
+  recordPrayer,
+  removePrayer,
+  waitingCount,
+} from "./prayerWall";
+import { cancelInput, cancelSignup, removeSignup, saveSignup, signupInput, signupsByEvent } from "./eventSignups";
 import { listPrayerMessages, streamRecording } from "./prayerLine";
 import { prayerMessages, staffMembers } from "../drizzle/schema";
 import {
@@ -194,7 +205,7 @@ function requireMutationHeader(ctx: TrpcContext) {
 const rateBuckets = new Map<string, { attempts: number; expires: number }>();
 const RATE_WINDOW = 15 * 60 * 1000;
 const MAX_BUCKETS = 1000;
-function limitAttempt(ctx: TrpcContext, operation: "claim" | "redeem" | "card" | "ad" | "push" | "checkin" | "punch") {
+function limitAttempt(ctx: TrpcContext, operation: "claim" | "redeem" | "card" | "ad" | "push" | "checkin" | "punch" | "wall" | "pray" | "signup") {
   const now = Date.now();
   for (const [key, value] of rateBuckets)
     if (value.expires <= now) rateBuckets.delete(key);
@@ -209,7 +220,8 @@ function limitAttempt(ctx: TrpcContext, operation: "claim" | "redeem" | "card" |
     rateBuckets.set(key, bucket);
   }
   bucket.attempts += 1;
-  const limit = operation === "claim" ? 10 : operation === "card" || operation === "ad" ? 5 : operation === "push" ? 30 : operation === "checkin" ? 30 : operation === "punch" ? 200 : 20;
+  // On Sunday the whole church shares one Wi-Fi address, so member actions need generous limits.
+  const limit = operation === "signup" ? 200 : operation === "pray" ? 600 : operation === "wall" ? 40 : operation === "claim" ? 10 : operation === "card" ? 60 : operation === "ad" ? 5 : operation === "push" ? 30 : operation === "checkin" ? 30 : operation === "punch" ? 200 : 20;
   if (bucket.attempts > limit) {
     throw new TRPCError({
       code: "TOO_MANY_REQUESTS",
@@ -961,4 +973,79 @@ export const checkinRouter = router({
       await saveSite(await database(), ctx.church.id, site);
       return site;
     }),
+});
+
+// ---- Prayer Wall ----
+
+const itemId = z.object({ id: z.number().int().positive() });
+const notOpenYet = (what: string) =>
+  new TRPCError({ code: "FORBIDDEN", message: `${what} opens when LifeLine is opened to the congregation.` });
+const memberMutation = (operation: "wall" | "pray" | "signup", what: string) =>
+  mutationProcedure.use(async ({ ctx, next }) => {
+    limitAttempt(ctx, operation);
+    const church = await pilotChurch();
+    if (!(await hasMemberAccess(ctx, church))) throw notOpenYet(what);
+    return next({ ctx: { ...ctx, church } });
+  });
+const leaderMutation = senderProcedure.use(({ ctx, next }) => {
+  requireMutationHeader(ctx);
+  return next();
+});
+
+export const wallRouter = router({
+  list: publicProcedure.query(async ({ ctx }) => {
+    const church = await pilotChurch();
+    if (!(await hasMemberAccess(ctx, church))) throw notOpenYet("The Prayer Wall");
+    return listWall(await database(), church.id);
+  }),
+  submit: memberMutation("wall", "The Prayer Wall")
+    .input(prayerInput)
+    .mutation(async ({ ctx, input }) => {
+      // Bots fill hidden fields; pretend success and store nothing.
+      if (!input.website) await recordPrayer(await database(), ctx.church.id, input);
+      return { success: true as const };
+    }),
+  pray: memberMutation("pray", "The Prayer Wall")
+    .input(itemId)
+    .mutation(async ({ ctx, input }) => {
+      await addPrayer(await database(), ctx.church.id, input.id);
+      return { success: true as const };
+    }),
+  queue: senderProcedure.query(async ({ ctx }) => listForLeaders(await database(), ctx.church.id)),
+  waiting: senderProcedure.query(async ({ ctx }) => waitingCount(await database(), ctx.church.id)),
+  approve: leaderMutation.input(itemId).mutation(async ({ ctx, input }) => {
+    await approvePrayer(await database(), ctx.church.id, input.id);
+    return { success: true as const };
+  }),
+  remove: leaderMutation.input(itemId).mutation(async ({ ctx, input }) => {
+    await removePrayer(await database(), ctx.church.id, input.id);
+    return { success: true as const };
+  }),
+});
+
+// ---- Event sign-ups ----
+
+export const eventsRouter = router({
+  signup: memberMutation("signup", "Event sign-up")
+    .input(signupInput)
+    .mutation(async ({ ctx, input }) => {
+      if (input.website) return { token: randomBytes(24).toString("hex") };
+      const db = await database();
+      const { published } = await workspace(db, ctx.church);
+      const saved = await saveSignup(db, ctx.church.id, published, input);
+      if (!saved)
+        throw new TRPCError({ code: "NOT_FOUND", message: "Sign-up for this event has closed. Please see the church office." });
+      return saved;
+    }),
+  cancel: memberMutation("signup", "Event sign-up")
+    .input(cancelInput)
+    .mutation(async ({ ctx, input }) => {
+      await cancelSignup(await database(), ctx.church.id, input.token);
+      return { success: true as const };
+    }),
+  signups: senderProcedure.query(async ({ ctx }) => signupsByEvent(await database(), ctx.church.id)),
+  remove: leaderMutation.input(itemId).mutation(async ({ ctx, input }) => {
+    await removeSignup(await database(), ctx.church.id, input.id);
+    return { success: true as const };
+  }),
 });

@@ -4641,3 +4641,51 @@ textarea {
 @media (min-width: 900px) { .checkin-add { grid-template-columns: 1fr 220px auto; max-width: 860px; } }
 .staff-checkin-button { display: flex; width: fit-content; margin: 0 auto 18px; }
 @media (max-width: 720px) { .staff-checkin-button { width: 100%; justify-content: center; } }
+
+/* Prayer Wall + event sign-ups (Dec 2026) */
+.prayer-wall, .want-ads, #connect { scroll-margin-top: 84px; }
+.wall-share { margin-bottom: 18px; min-height: 54px; }
+.wall-list { display: grid; gap: 14px; }
+.wall-item { background: #fff; border: 1px solid rgba(15, 23, 42, 0.12); border-radius: 14px; padding: 18px; }
+.wall-item p { margin: 0 0 14px; white-space: pre-line; overflow-wrap: anywhere; font-size: 18px; line-height: 1.5; color: #1c2a35; }
+.wall-foot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.wall-pray { min-height: 48px; }
+.wall-pray:disabled { opacity: 1; }
+.wall-count { font-weight: 800; padding-left: 8px; margin-left: 2px; border-left: 1px solid currentColor; }
+.wall-audience { border: 0; padding: 0; margin: 0; }
+.wall-audience legend { font-weight: 600; margin-bottom: 4px; }
+.wall-audience .check-line { min-height: 48px; font-size: 17px; }
+.wall-private { display: flex; gap: 6px; align-items: flex-start; margin-top: 16px; }
+.wall-private svg { flex-shrink: 0; margin-top: 3px; }
+.wall-cancel { align-self: center; min-height: 44px; }
+.rsvp-open { margin-top: 12px; min-height: 48px; }
+.rsvp-saved { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+.rsvp-saved span { display: inline-flex; align-items: center; gap: 6px; color: #146c43; font-weight: 700; }
+.rsvp-saved .text-button { min-height: 44px; }
+.rsvp-form { display: grid; gap: 14px; margin-top: 14px; padding: 16px; background: #fff; border-radius: 14px; border: 1px solid rgba(15, 23, 42, 0.12); }
+.rsvp-form label { display: grid; gap: 6px; font-weight: 600; font-size: 16px; }
+.rsvp-form input { font: inherit; font-weight: 400; min-height: 48px; padding: 8px 12px; width: 100%; }
+.rsvp-count > span { display: block; font-weight: 600; font-size: 16px; margin-bottom: 6px; }
+.rsvp-count > div { display: flex; align-items: center; gap: 14px; }
+.rsvp-count button { width: 52px; height: 52px; border-radius: 50%; border: 2px solid var(--navy); background: #fff; color: var(--navy); display: grid; place-items: center; }
+.rsvp-count button:disabled { opacity: 0.35; }
+.rsvp-count output { min-width: 36px; text-align: center; font-size: 26px; font-weight: 800; }
+.rsvp-actions { display: flex; justify-content: space-between; gap: 10px; }
+.rsvp-actions .text-button { min-height: 44px; }
+.leader-tabs { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-bottom: 18px; }
+.leader-tabs a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 700; }
+.signup-group { background: #fff; border: 1px solid rgba(15, 23, 42, 0.12); border-radius: 14px; padding: 18px; margin-bottom: 18px; }
+.signup-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 8px; }
+.signup-head h2 { margin: 0 0 4px; font-size: 22px; }
+.signup-total { text-align: center; color: var(--navy); }
+.signup-total strong { display: block; font-size: 34px; line-height: 1; }
+.prayer-wall .optional, .rsvp-form .optional { font-size: 15px; }
+.prayer-wall .button.wide, .rsvp-form .button.wide { font-size: 16px; letter-spacing: 0.02em; padding-left: 14px; padding-right: 14px; }
+.prayer-wall .button svg, .rsvp-form .button svg { flex-shrink: 0; }
+.prayer-wall form label, .rsvp-form label { margin: 0; }
+.prayer-wall .fine-print, .rsvp-form .fine-print { font-size: 16px; }
+.alerts-standalone .page-heading p { font-size: 16px; line-height: 1.5; }
+@media (max-width: 720px) {
+  .member-page .event .rsvp-form { margin-left: -70px; }
+  .signup-group td:nth-child(3) { white-space: nowrap; }
+}

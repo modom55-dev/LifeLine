@@ -9,6 +9,7 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { adPhotoFor, prayerLineDeps, prayerRecordingFor } from "../church";
 import { registerPrayerLineRoutes } from "../prayerLine";
+import { builtInDevotionalWeek, currentDevotional } from "../devotional";
 import { serveStatic, setupVite } from "./vite";
 
 async function startServer() {
@@ -52,6 +53,14 @@ async function startServer() {
     } catch {
       res.status(404).end();
     }
+  });
+  // This week's devotional from the team sheet. Falls through to the copy built into the app
+  // when the sheet has nothing newer.
+  app.get("/devotional/devotional.json", async (_req, res, next) => {
+    const fromSheet = await currentDevotional();
+    if (!fromSheet || fromSheet.weekOf <= builtInDevotionalWeek()) return next();
+    res.set("Cache-Control", "no-store");
+    res.json(fromSheet);
   });
   registerPrayerLineRoutes(app, prayerLineDeps);
   app.get("/api/prayer/recording/:id", async (req, res) => {

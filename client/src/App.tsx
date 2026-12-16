@@ -8,6 +8,7 @@ import Access from "./pages/Access";
 import NotFound from "./pages/NotFound";
 import { AlertsPage } from "./pages/Alerts";
 import { PrayerLinePage } from "./pages/PrayerLine";
+import { SignupsPage, WallPage } from "./pages/Community";
 import { StaffCheckinPage, StaffLogPage } from "./pages/StaffCheckin";
 
 export default function App() {
@@ -23,6 +24,8 @@ export default function App() {
         <Route path="/access" component={Access} />
         <Route path="/alerts" component={AlertsPage} />
         <Route path="/prayer" component={PrayerLinePage} />
+        <Route path="/wall" component={WallPage} />
+        <Route path="/signups" component={SignupsPage} />
         <Route path="/checkin" component={StaffCheckinPage} />
         <Route path="/staff" component={StaffLogPage} />
         <Route path="/404" component={NotFound} />

@@ -48,3 +48,8 @@ Leaders and paid volunteers check in and out at `/checkin`. Only people added in
 - Every check-in or check-out saves the server time and the phone's GPS location. Once a leader taps **Use where I'm standing as the church** inside the building, each record is also marked "At church" or "X ft/mi away" (150 m radius plus the reading's GPS margin, capped at 200 m).
 - The log shows who is checked in now, the last 7 days to 12 months of records, hours per person, and downloads as a spreadsheet (CSV).
 - The phone apps now declare location permission (iOS `NSLocationWhenInUseUsageDescription`, Android fine/coarse location); rebuild the native apps before the next store submission.
+
+## Prayer Wall, event sign-ups and automatic devotional (Dec 2026)
+- **Prayer Wall:** members share a request for the wall or for church leaders only. Leaders approve at `/admin/wall` (or `/wall` for approved alert senders). Requests stay up 30 days. Phone numbers and leaders-only requests never reach members.
+- **Event sign-ups:** special in-person events in the bulletin get an "I'm coming" button (rules in `shared/events.ts`). Leaders see head counts at `/admin/signups` or `/signups`.
+- **Devotional:** the app reads the **Devotional** tab of the team's Weekly Bulletin sheet every few minutes (`server/devotional.ts`), so posting a new week needs no code push. An incomplete tab is ignored and the last good devotional stays. If nothing new is in by Sunday 8 PM, `ALERT_EMAILS` gets one email. The built-in `devotional.json` is the fallback.

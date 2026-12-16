@@ -1,9 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { CHURCH_SLUG } from "@shared/bulletin";
-import { appSettings, churchBulletins, churches } from "../drizzle/schema";
+import { appSettings, churchBulletins, churches, outboundMessages } from "../drizzle/schema";
 import { saveDraft } from "./church";
 import { getDb } from "./db";
-import { churchClock, deliverDueMessages } from "./messaging";
+import { builtInDevotionalWeek, currentDevotional, devotionalDue } from "./devotional";
+import { churchClock, deliverDueMessages, messagingConfig } from "./messaging";
 import { loadWeekFromSheet, upcomingSunday } from "./sheetImport";
 
 const AUTOLOAD_KEY = "sheetAutoloadedFor";
@@ -66,6 +67,32 @@ export async function autoloadFromSheet(now = new Date()) {
   return "loaded";
 }
 
+const DEVOTIONAL_CHECK_KEY = "devotionalCheckedFor";
+/** Sunday after 8 PM: if the new devotional isn't in, tell the team once by email. */
+export async function checkDevotional(now = new Date()) {
+  const due = devotionalDue(now);
+  const fromSheet = await currentDevotional(now.getTime());
+  if (!due) return "skipped";
+  const db = await getDb();
+  if (!db) return "skipped";
+  if ((await setting(db, DEVOTIONAL_CHECK_KEY)) === due) return "done";
+  const posted = [fromSheet?.weekOf ?? "", builtInDevotionalWeek()].some(w => w >= due);
+  if (!posted && messagingConfig.alertEmails.length)
+    await db.insert(outboundMessages).values(
+      messagingConfig.alertEmails.map(recipient => ({
+        channel: "email" as const,
+        kind: "devotional_late",
+        recipient,
+        subject: "This week's devotional is not in LifeLine yet",
+        body: `The devotional for the week of ${due} isn't in LifeLine. Members still see last week's. Check the "Devotional" tab of the WLCC Weekly Bulletin sheet; LifeLine posts it within a few minutes once the tab is complete.`,
+        sendAfter: now,
+        createdAt: now,
+      }))
+    );
+  await putSetting(db, DEVOTIONAL_CHECK_KEY, due);
+  return posted ? "posted" : "alerted";
+}
+
 export function startWorker() {
   const tick = async () => {
     try {
@@ -77,6 +104,11 @@ export function startWorker() {
       await autoloadFromSheet();
     } catch (error) {
       console.error("[worker] sheet autoload", error instanceof Error ? error.message : error);
+    }
+    try {
+      await checkDevotional();
+    } catch (error) {
+      console.error("[worker] devotional", error instanceof Error ? error.message : error);
     }
   };
   const timer = setInterval(tick, 60 * 1000);

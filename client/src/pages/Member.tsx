@@ -1,4 +1,4 @@
-import { ArrowLeft, LockKeyhole, LogOut, HeartHandshake, Newspaper, Share2, MessageCircleHeart, UserCheck } from "lucide-react";
+import { ArrowLeft, LockKeyhole, LogOut, HeartHandshake, Newspaper, Share2, MessageCircleHeart, UserCheck, HandHeart } from "lucide-react";
 import { toast } from "sonner";
 import { setupPushAlerts, shareLifeLine } from "@/lib/native";
 import { useEffect } from "react";
@@ -7,6 +7,7 @@ import ChurchReference from "@/components/ChurchReference";
 import Brand from "@/components/Brand";
 import BulletinView from "@/components/BulletinView";
 import ConnectionCardForm from "@/components/ConnectionCardForm";
+import PrayerWall from "@/components/PrayerWall";
 import WantAds from "@/components/WantAds";
 import { MobileActionBar, HomeScreenTip } from "@/components/MobileBar";
 import { trpc } from "@/lib/trpc";
@@ -103,6 +104,9 @@ export default function Member() {
               >
                 <Share2 size={18} /> Share LifeLine
               </button>
+              <a className="button secondary" href="#prayer-wall">
+                <HandHeart size={18} /> Prayer Wall
+              </a>
               <a className="button secondary prayer-line-button" href="sms:+18666557729">
                 <MessageCircleHeart size={18} />
                 <span className="prayer-text">
@@ -117,7 +121,8 @@ export default function Member() {
                 <UserCheck size={18} /> Staff check-in
               </Link>
             )}
-            <BulletinView bulletin={d.bulletin} church={d.church} notes />
+            <BulletinView bulletin={d.bulletin} church={d.church} notes signups />
+            <PrayerWall />
             <ConnectionCardForm />
             <WantAds givingUrl={d.bulletin.givingUrl} />
             <ChurchReference />

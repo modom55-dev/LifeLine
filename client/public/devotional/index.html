@@ -164,7 +164,7 @@
       '<div class="ref">' + esc(d.scripture) + "</div>" +
       (d.preacher ? '<div class="preacher">' + esc(d.preacher) + "</div>" : "") +
       '<div class="actions">' +
-        (d.pdf ? '<a class="btn" href="' + esc(d.pdf) + '" target="_blank" rel="noopener">Open large-print PDF</a>' : "") +
+        (d.pdf ? '<a class="btn" href="' + esc(d.pdf) + '" target="_blank" rel="noopener">Open large-print PDF</a>' : '<button class="btn" type="button" onclick="window.print()">Print or save a copy</button>') +
       "</div></section>";
 
     h += '<nav class="jump" aria-label="Jump to a day">';

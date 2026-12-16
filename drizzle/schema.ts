@@ -276,3 +276,50 @@ export const staffCheckins = mysqlTable(
     index("staffCheckins_staff_idx").on(table.staffId, table.createdAt),
   ]
 );
+
+
+/** Prayer requests members share in the app. Nothing shows on the wall until a leader approves it. */
+export const prayerWall = mysqlTable(
+  "prayerWall",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    churchId: int("churchId")
+      .notNull()
+      .references(() => churches.id, { onDelete: "cascade" }),
+    /** Null = shown as "A WholeLife member". */
+    displayName: varchar("displayName", { length: 80 }),
+    body: text("body").notNull(),
+    /** Only leaders see this. */
+    phone: varchar("phone", { length: 40 }),
+    audience: mysqlEnum("audience", ["wall", "leaders"]).default("wall").notNull(),
+    status: mysqlEnum("status", ["pending", "approved", "removed"]).default("pending").notNull(),
+    prayCount: int("prayCount").default(0).notNull(),
+    createdAt: datetime("createdAt", { mode: "date", fsp: 3 }).notNull(),
+    approvedAt: datetime("approvedAt", { mode: "date", fsp: 3 }),
+    expiresAt: datetime("expiresAt", { mode: "date", fsp: 3 }),
+  },
+  table => [index("prayerWall_church_status_idx").on(table.churchId, table.status)]
+);
+
+/** "I'm coming" sign-ups for events in the bulletin. Names are seen only by leaders. */
+export const eventSignups = mysqlTable(
+  "eventSignups",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    churchId: int("churchId")
+      .notNull()
+      .references(() => churches.id, { onDelete: "cascade" }),
+    /** Date + title, so a sign-up stays with its event when the bulletin is republished. */
+    eventKey: varchar("eventKey", { length: 190 }).notNull(),
+    eventTitle: varchar("eventTitle", { length: 160 }).notNull(),
+    eventDate: varchar("eventDate", { length: 10 }).notNull(),
+    name: varchar("name", { length: 120 }).notNull(),
+    phone: varchar("phone", { length: 40 }),
+    partySize: int("partySize").default(1).notNull(),
+    note: varchar("note", { length: 300 }),
+    /** Lets the phone that signed up change or cancel, with no account. */
+    tokenHash: varchar("tokenHash", { length: 64 }).notNull().unique(),
+    createdAt: datetime("createdAt", { mode: "date", fsp: 3 }).notNull(),
+  },
+  table => [index("eventSignups_church_event_idx").on(table.churchId, table.eventDate)]
+);

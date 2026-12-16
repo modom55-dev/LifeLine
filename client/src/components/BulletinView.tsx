@@ -14,6 +14,7 @@ import {
   BookHeart,
 } from "lucide-react";
 import { formatDate, type Bulletin, type ChurchInfo } from "@shared/bulletin";
+import EventSignup from "./EventSignup";
 import { Modal } from "./Actions";
 import { ChurchLogo, ChurchContact } from "./ChurchReference";
 
@@ -134,11 +135,14 @@ export default function BulletinView({
   church,
   notes = false,
   compact = false,
+  signups = false,
 }: {
   bulletin: Bulletin;
   church: ChurchInfo;
   notes?: boolean;
   compact?: boolean;
+  /** Member view only: shows "I'm coming" on special events. */
+  signups?: boolean;
 }) {
   return (
     <article
@@ -230,6 +234,7 @@ export default function BulletinView({
                   {e.time} · {e.location}
                 </p>
                 <p>{e.description}</p>
+                {signups && <EventSignup key={`${e.date}${e.title}`} event={e} />}
               </div>
             </div>
           ))

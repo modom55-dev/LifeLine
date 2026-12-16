@@ -25,6 +25,8 @@ import {
   BellRing,
   HandHeart as PrayerIcon,
   UserCheck,
+  HeartHandshake,
+  CalendarCheck,
 } from "lucide-react";
 import { useState } from "react";
 import ChurchReference, {
@@ -43,6 +45,7 @@ import Cards from "./Cards";
 import AdsAdmin from "./AdsAdmin";
 import Alerts from "./Alerts";
 import PrayerLine from "./PrayerLine";
+import { EventSignupsAdmin, PrayerWallAdmin } from "./Community";
 import StaffLog from "./StaffCheckin";
 import Access, { LoadingState, ErrorState } from "./Access";
 
@@ -52,6 +55,8 @@ const navigation = [
   { path: "/admin/cards", label: "Connection cards", icon: Inbox },
   { path: "/admin/ads", label: "Want Ads", icon: Megaphone },
   { path: "/admin/prayer", label: "Prayer Line", icon: PrayerIcon },
+  { path: "/admin/wall", label: "Prayer Wall", icon: HeartHandshake },
+  { path: "/admin/signups", label: "Event sign-ups", icon: CalendarCheck },
   { path: "/admin/alerts", label: "Send an alert", icon: BellRing },
   { path: "/admin/staff", label: "Staff check-in", icon: UserCheck },
   { path: "/admin/share", label: "Sharing & QR code", icon: QrCode },
@@ -373,6 +378,10 @@ export default function Workspace() {
     enabled: !!status.data?.isOwner,
     refetchInterval: 60_000,
   });
+  const waitingPrayers = trpc.wall.waiting.useQuery(undefined, {
+    enabled: !!status.data?.isOwner,
+    refetchInterval: 60_000,
+  });
   const utils = trpc.useUtils();
   const logout = trpc.auth.logout.useMutation({
     onSuccess: async () => {
@@ -446,6 +455,9 @@ export default function Workspace() {
               {n.path === "/admin/editor" && <span className="nav-dot" />}
               {n.path === "/admin/ads" && !!pendingAds.data && (
                 <span className="nav-count">{pendingAds.data}</span>
+              )}
+              {n.path === "/admin/wall" && !!waitingPrayers.data && (
+                <span className="nav-count">{waitingPrayers.data}</span>
               )}
               {n.path === "/admin/cards" && !!unread.data && (
                 <span className="nav-count">{unread.data}</span>
@@ -562,6 +574,10 @@ export default function Workspace() {
             <Alerts />
           ) : section === "prayer" ? (
             <PrayerLine />
+          ) : section === "wall" ? (
+            <PrayerWallAdmin />
+          ) : section === "signups" ? (
+            <EventSignupsAdmin />
           ) : section === "staff" ? (
             <StaffLog />
           ) : section === "access" ? (
