@@ -4731,3 +4731,6 @@ textarea {
 }
 .member-page .event-date { flex: 0 0 auto; min-width: 55px; }
 .member-page .member-main .rsvp-open { white-space: nowrap; padding-left: 16px; padding-right: 16px; letter-spacing: 0.02em; }
+@media screen {
+  .member-page .event h3, .member-page .connection-heading h2 { zoom: calc(1 / var(--reading-zoom, 1)); }
+}
