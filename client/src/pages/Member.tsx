@@ -1,12 +1,13 @@
-import { ArrowLeft, LockKeyhole, LogOut, HeartHandshake, Newspaper, Share2, MessageCircleHeart, UserCheck, HandHeart } from "lucide-react";
+import { ArrowLeft, LockKeyhole, LogOut, HeartHandshake, Newspaper, Share2, MessageCircleHeart, UserCheck, HandHeart, ALargeSmall } from "lucide-react";
 import { toast } from "sonner";
 import { setupPushAlerts, shareLifeLine } from "@/lib/native";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import ChurchReference from "@/components/ChurchReference";
 import Brand from "@/components/Brand";
 import BulletinView from "@/components/BulletinView";
 import ConnectionCardForm from "@/components/ConnectionCardForm";
+import { TextSizePicker, useTextSize } from "@/components/TextSize";
 import PrayerWall from "@/components/PrayerWall";
 import WantAds from "@/components/WantAds";
 import { MobileActionBar, HomeScreenTip } from "@/components/MobileBar";
@@ -15,6 +16,8 @@ import Access, { LoadingState, ErrorState } from "./Access";
 
 export default function Member() {
   const [, navigate] = useLocation();
+  const [textSize, setTextSize] = useTextSize();
+  const [sizing, setSizing] = useState(false);
   const status = trpc.pilot.status.useQuery();
   const data = trpc.bulletin.member.useQuery(undefined, {
     enabled: !!status.data?.hasMemberAccess,
@@ -82,8 +85,26 @@ export default function Member() {
               <LockKeyhole size={12} /> PRIVATE PILOT
             </span>
           )}
+          <div className="header-tools">
+            <button type="button" aria-expanded={sizing} aria-controls="text-size" onClick={() => setSizing(v => !v)}>
+              <ALargeSmall size={24} aria-hidden />
+              <span>Text size</span>
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                const result = await shareLifeLine();
+                if (result === "copied") toast.success("LifeLine link copied");
+                if (result === "failed") toast.error("Sharing isn’t available here.");
+              }}
+            >
+              <Share2 size={22} aria-hidden />
+              <span>Share</span>
+            </button>
+          </div>
         </div>
       </header>
+      {sizing && <TextSizePicker size={textSize} onChange={setTextSize} />}
       <main className="member-main">
         {d?.bulletin ? (
           <>
@@ -93,26 +114,16 @@ export default function Member() {
               <Link href="/c/wholelife/newsletter" className="button primary newsletter-open">
                 <Newspaper size={18} /> Read the newsletter
               </Link>
-              <button
-                type="button"
-                className="button secondary share-lifeline"
-                onClick={async () => {
-                  const result = await shareLifeLine();
-                  if (result === "copied") toast.success("LifeLine link copied");
-                  if (result === "failed") toast.error("Sharing isn’t available here.");
-                }}
-              >
-                <Share2 size={18} /> Share LifeLine
-              </button>
-              <a className="button secondary" href="#prayer-wall">
-                <HandHeart size={18} /> Prayer Wall
+              <a className="button secondary toolbar-half" href="#prayer-wall">
+                <HandHeart size={22} aria-hidden />
+                <span>
+                  Prayer Wall<small>Share or pray</small>
+                </span>
               </a>
-              <a className="button secondary prayer-line-button" href="sms:+18666557729">
-                <MessageCircleHeart size={18} />
-                <span className="prayer-text">
-                  <span>Text a prayer request</span>
-                  <span className="prayer-sep"> · </span>
-                  <span className="prayer-num">(866) 655-PRAY</span>
+              <a className="button secondary toolbar-half" href="sms:+18666557729">
+                <MessageCircleHeart size={22} aria-hidden />
+                <span>
+                  Text a prayer<small>(866) 655-PRAY</small>
                 </span>
               </a>
             </div>
@@ -126,10 +137,6 @@ export default function Member() {
             <ConnectionCardForm />
             <WantAds givingUrl={d.bulletin.givingUrl} />
             <ChurchReference />
-            <MobileActionBar
-              givingUrl={d.bulletin.givingUrl}
-              livestreamUrl={d.bulletin.livestreamUrl}
-            />
           </>
         ) : (
           <section className="empty-state">
@@ -143,6 +150,9 @@ export default function Member() {
           </section>
         )}
       </main>
+      {d?.bulletin && (
+        <MobileActionBar givingUrl={d.bulletin.givingUrl} livestreamUrl={d.bulletin.livestreamUrl} />
+      )}
       <footer className="member-page-footer no-print">
         Made for community. Built with care.{" "}
         <span>LifeLine · Powered by The O Factor</span>{" "}

@@ -4,12 +4,14 @@ import { toast } from "sonner";
 import { formatDate, newsletter } from "@shared/bulletin";
 import { copyText } from "@/components/Actions";
 import { ChurchLogo } from "@/components/ChurchReference";
+import { useTextSize } from "@/components/TextSize";
 import { trpc } from "@/lib/trpc";
 import Access, { LoadingState, ErrorState } from "./Access";
 
 /** A designed, phone-friendly newsletter built from the published bulletin. */
 export default function Newsletter() {
   const [, navigate] = useLocation();
+  useTextSize();
   const status = trpc.pilot.status.useQuery();
   const data = trpc.bulletin.member.useQuery(undefined, {
     enabled: !!status.data?.hasMemberAccess,

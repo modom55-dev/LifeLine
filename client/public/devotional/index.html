@@ -106,7 +106,7 @@
   .give-box { background: var(--navy); color: #fff; border-radius: 14px; padding: 16px 18px; margin-top: 14px; }
   .give-box .label { color: var(--orange); font-weight: 800; letter-spacing: .08em; }
   .give-box ul { margin: 8px 0 0; padding-left: 22px; }
-  .give-box li { margin-bottom: 6px; }
+  .give-box li { margin-bottom: 6px; overflow-wrap: anywhere; }
   .schedule div { padding: 10px 0; border-bottom: 1px solid #e1e6e8; }
   .schedule div:last-child { border-bottom: 0; }
   .schedule b { color: var(--navy); display: block; }
@@ -137,6 +137,11 @@
 <script>
 (function () {
   var app = document.getElementById("app");
+  // Same text size the member picked in LifeLine
+  try {
+    var size = localStorage.getItem("lifeline:text-size");
+    if (size === "1.18" || size === "1.36") app.style.zoom = size;
+  } catch (e) { /* standard size */ }
   function esc(s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

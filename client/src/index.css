@@ -4688,3 +4688,46 @@ textarea {
 @media (max-width: 720px) {
   .member-page .event .rsvp-form { margin-left: -70px; }
 }
+
+/* Header tools, text size and a lighter toolbar (Dec 2026) */
+@media screen {
+  .member-page .member-main,
+  .newsletter-sheet { zoom: var(--reading-zoom, 1); }
+}
+.header-tools { display: flex; gap: 4px; }
+.header-tools button { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 60px; min-height: 52px; padding: 4px 6px; background: none; border: 0; border-radius: 12px; color: #fff; }
+.header-tools button > svg { height: 24px; }
+.header-tools button span { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.header-tools button[aria-expanded="true"] { background: #ffffff24; }
+.header-tools button:focus-visible, .text-size-bar button:focus-visible { outline: 3px solid var(--sky); outline-offset: 1px; }
+.text-size-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 520px; margin: 0 auto; padding: 12px 20px; }
+.text-size-bar button { display: grid; justify-items: center; align-content: end; gap: 2px; min-height: 68px; padding: 6px 4px 8px; border: 2px solid #d6dee3; border-radius: 14px; background: #fff; color: var(--ink); }
+.text-size-bar button > span { font-weight: 800; line-height: 1.1; }
+.text-size-bar button small { display: inline-flex; align-items: center; gap: 3px; font-size: 15px; font-weight: 600; }
+.text-size-bar button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }
+.member-page .member-toolbar { display: flex; flex-direction: row; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+.member-page .member-toolbar > .eyebrow { flex: 1 0 100%; text-align: left; }
+.member-page .member-toolbar .newsletter-open { flex: 1 0 100%; min-height: 48px; }
+.member-page .member-toolbar .toolbar-half { flex: 1 1 150px; width: auto; display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-height: 60px; padding: 8px 12px; border: 0; border-radius: 16px; background: #f3f6f8; color: var(--ink); text-transform: none; letter-spacing: 0; text-align: left; line-height: 1.2; font-size: 16px; white-space: normal; }
+.member-page .member-toolbar .toolbar-half svg { flex-shrink: 0; color: var(--ember-text); }
+.member-page .member-toolbar .toolbar-half small { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; color: #4a5963; }
+@media (max-width: 720px) {
+  .member-page .member-header { padding: 12px 8px 14px 18px; gap: 6px; }
+  .member-page .member-header-actions { flex-direction: row; align-items: center; gap: 4px; }
+}
+/* Nothing may spill off the screen at the larger text sizes */
+.member-page .member-main .button { white-space: normal; max-width: 100%; }
+.member-page .section-heading { flex-wrap: wrap; }
+.member-page .connection-heading > div, .member-page .event > div:not(.event-date), .member-page .announcement > div { min-width: 0; overflow-wrap: break-word; }
+.wall-list, .ad-list { grid-template-columns: minmax(0, 1fr); }
+.member-page .connection-heading { flex-wrap: wrap; }
+.member-page .connection-heading > div { flex: 1 1 215px; }
+@media (max-width: 380px) {
+  .member-page .member-toolbar .toolbar-half { padding: 8px 9px; gap: 8px; font-size: 15px; }
+}
+/* These titles are already very large, so they keep their size and never run off the screen */
+@media screen {
+  .member-page .sermon-section h2, .member-page .bulletin-intro h1, .newsletter-sheet .nl-message h2 { zoom: calc(1 / var(--reading-zoom, 1)); }
+}
+.member-page .event-date { flex: 0 0 auto; min-width: 55px; }
+.member-page .member-main .rsvp-open { white-space: nowrap; padding-left: 16px; padding-right: 16px; letter-spacing: 0.02em; }
