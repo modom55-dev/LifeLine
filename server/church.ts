@@ -53,6 +53,8 @@ import { cancelInput, cancelSignup, removeSignup, saveSignup, signupInput, signu
 import * as chat from "./groupChat";
 import * as serving from "./serving";
 import * as texts from "./churchTexts";
+import * as front from "./frontPage";
+import { clipsInput } from "../shared/clips";
 import * as voice from "./voicePrayer";
 import { addLeader, isLeader, leaderInput, listLeaders, removeLeader } from "./leaders";
 import { listPrayerMessages, PRAYER_LINE_NUMBER, streamRecording } from "./prayerLine";
@@ -1271,6 +1273,27 @@ export const voiceRouter = router({
   }),
   setOpen: ownerMutation.input(z.object({ open: z.boolean() })).mutation(async ({ ctx, input }) => {
     await voice.setOpen(await database(), ctx.church.id, input.open);
+    return { success: true as const };
+  }),
+});
+/** The new front page and its short weekly videos. */
+export const frontRouter = router({
+  get: publicProcedure.query(async ({ ctx }) => {
+    const church = await pilotChurch();
+    if (!(await hasMemberAccess(ctx, church))) return { on: false, clips: [] };
+    const db = await database();
+    return { on: await front.isOn(db, church.id), clips: await front.clips(db, church.id) };
+  }),
+  admin: senderProcedure.query(async ({ ctx }) => {
+    const db = await database();
+    return { on: await front.isOn(db, ctx.church.id), clips: await front.clips(db, ctx.church.id), isOwner: isOwner(ctx, ctx.church) };
+  }),
+  saveClips: leaderMutation.input(clipsInput).mutation(async ({ ctx, input }) => {
+    await front.saveClips(await database(), ctx.church.id, input.clips);
+    return { success: true as const };
+  }),
+  setOn: ownerMutation.input(z.object({ on: z.boolean() })).mutation(async ({ ctx, input }) => {
+    await front.setOn(await database(), ctx.church.id, input.on);
     return { success: true as const };
   }),
 });

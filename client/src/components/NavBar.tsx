@@ -32,7 +32,7 @@ export const parentOf = (path: string) =>
     ? "/c/wholelife/groups"
     : /^\/admin\/./.test(path)
       ? "/admin"
-      : /^\/(wall|prayer|signups|voice|texts|serving|alerts|staff)\/?$/.test(path)
+      : /^\/(wall|prayer|signups|voice|front|texts|serving|alerts|staff)\/?$/.test(path)
         ? "/leaders"
         : HOME;
 const isHome = (path: string) => path.replace(/\/$/, "") === HOME;
@@ -81,7 +81,7 @@ export default function NavBar() {
       window.removeEventListener("scroll", onScroll);
     };
   }, [path]);
-  if (isHome(path)) return null;
+  if (isHome(path) || path === `${HOME}/preview`) return null;
   const back = () => {
     const t = readTrail();
     if (t.at(-1)?.path === path) t.pop();
@@ -95,7 +95,7 @@ export default function NavBar() {
       <button type="button" onClick={back}>
         <ChevronLeft size={26} aria-hidden /> Back
       </button>
-      <img src="/brand/lifeline-logo.webp" alt="" width={1200} height={334} />
+      <img src="/brand/wholelife-lifeline.webp" alt="" width={1200} height={317} />
       <button type="button" onClick={() => navigate(HOME)}>
         <House size={21} aria-hidden /> Home
       </button>

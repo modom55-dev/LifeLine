@@ -4909,3 +4909,114 @@ textarea {
   .workspace input:not([type="checkbox"]):not([type="radio"]), .workspace textarea, .workspace select { font-size: 16px; }
   .workspace .button, .workspace .text-button { font-size: 15px; min-height: 46px; }
 }
+
+/* ---- White top bars, so the WholeLife Lifeline logo shows in its own colors (Dec 2026) ---- */
+@media screen {
+  .member-page .member-header { background: #fff; }
+  .member-page .member-header .brand,
+  .member-page .member-header .brand-byline,
+  .member-page .member-header-actions .text-button { color: var(--ink); }
+  .member-page .member-header .pilot-chip { color: #0b5c86; border-color: #0b5c86; }
+}
+.header-tools button { color: #0a0c10; }
+.header-tools button[aria-expanded="true"] { background: #e6f3fa; }
+.nav-bar { background: linear-gradient(90deg, #30c6f3 50%, #f46921 50%) bottom / 100% 4px no-repeat, #fff; }
+.nav-bar button { color: #0a0c10; }
+.nav-bar button:active { background: #e6f3fa; }
+.nav-bar button:focus-visible { outline-color: #0b5c86; }
+.nav-bar img { width: 132px; }
+
+/* ---- The new front page ---- */
+.home-page { --navy: #0b2c4d; --orange: #c94f17; --line: #d5dee6; background: #eef3f7; padding-bottom: calc(86px + env(safe-area-inset-bottom)); min-height: 100vh; }
+.home-page .member-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 8px 13px 16px; }
+.home-page .member-header .lifeline-logo { width: 190px; }
+.home-page .header-tools button { min-width: 48px; min-height: 48px; padding: 0; }
+.home-page .member-main { max-width: 720px; margin: 0 auto; padding: 0; }
+.home-page a { text-decoration: none; }
+.home-page h1, .home-page h2, .home-page h3 { margin: 0; }
+.home-hero { background: var(--navy); color: #fff; }
+.home-hero > img { display: block; width: 100%; height: auto; aspect-ratio: 390 / 286; object-fit: cover; object-position: 50% 0; -webkit-mask: linear-gradient(#000 50%, transparent 99%); mask: linear-gradient(#000 50%, transparent 99%); }
+.home-hero > div { position: relative; margin-top: -54px; padding: 0 20px 24px; display: grid; gap: 10px; }
+.home-page .home-when { margin: 0; font-size: 16px; font-weight: 700; color: #8fe3ff; text-shadow: 0 1px 6px #0b2c4d; }
+.home-page .home-hero h1 { font-size: 36px; line-height: 1.05; color: #fff; overflow-wrap: break-word; }
+.home-page .home-about { margin: 0; font-size: 17px; line-height: 1.4; color: #fff; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.home-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.home-page .home-go { flex: 1 1 130px; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 6px 16px; border-radius: 26px; background: var(--orange); color: #fff; font-size: 17px; font-weight: 700; text-align: center; }
+.home-page .home-go.line { background: none; border: 2px solid #fff; }
+.home-page .home-go.white { background: #fff; color: var(--navy); }
+.home-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 16px; }
+.home-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.home-tiles a { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 6px 14px; background: #fff; border: 1px solid var(--line); border-radius: 16px; color: var(--navy); font-size: 18px; font-weight: 700; line-height: 1.2; }
+.home-tiles svg { flex: none; color: var(--orange); }
+.home-page .homescreen-tip { margin: 0; }
+.home-prayer { display: flex; align-items: center; gap: 16px; padding: 18px; border-radius: 20px; background: var(--navy); color: #fff; }
+.home-prayer svg { flex: none; color: #ff9a63; }
+.home-prayer strong { display: block; font-size: 21px; line-height: 1.2; }
+.home-prayer small { display: block; margin-top: 3px; font-size: 16px; line-height: 1.35; }
+.home-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.home-page .home-heading h2, .home-page .home-second { font-size: 24px; line-height: 1.15; color: var(--ink); }
+.home-page .home-second { margin: 22px 0 10px; }
+.home-heading a { display: flex; align-items: center; min-height: 44px; color: var(--orange); font-size: 16px; font-weight: 700; white-space: nowrap; }
+.clip-card { overflow: hidden; background: #fff; border: 1px solid #d5dee6; border-radius: 20px; }
+.clip-card iframe, .clip-play { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; padding: 0; background: #0b2c4d; }
+.clip-play { position: relative; cursor: pointer; }
+.clip-play img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.clip-play span { position: absolute; inset: 0; margin: auto; width: 72px; height: 72px; display: grid; place-items: center; padding-left: 5px; border-radius: 50%; background: #fff; color: #c94f17; box-shadow: 0 3px 14px #0006; }
+.clip-play:focus-visible { outline: 4px solid #30c6f3; outline-offset: -4px; }
+.clip-card > div { padding: 14px 18px 16px; }
+.member-page .clip-card h3 { margin: 0; font-size: 20px; line-height: 1.2; }
+.clip-card p { margin: 4px 0 0; font-size: 16px; color: #44535e; }
+.home-clips { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.home-events { overflow: hidden; background: #fff; border: 1px solid var(--line); border-radius: 20px; }
+.home-events a, .home-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 13px 14px; color: var(--ink); text-align: left; font: inherit; }
+.home-events a + a { border-top: 1px solid var(--line); }
+.home-events a > span:nth-child(2), .home-row > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: break-word; }
+.home-page .home-events strong, .home-page .home-row strong { display: block; font-size: 18px; line-height: 1.25; }
+.home-page .home-events a > span:nth-child(2) small, .home-page .home-row small { display: block; margin-top: 2px; font-size: 16px; line-height: 1.35; color: #44535e; }
+.home-events a > svg, .home-row > svg { flex: none; color: var(--orange); }
+.home-date { flex: none; width: 56px; height: 60px; display: grid; align-content: center; justify-items: center; border-radius: 12px; background: var(--navy); color: #fff; font-size: 24px; font-weight: 800; line-height: 1.1; }
+.home-date small { font-size: 14px; color: #8fe3ff; }
+.home-rows { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+.home-row { background: #fff; border: 1px solid var(--line); border-radius: 20px; cursor: pointer; }
+.home-icon { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 14px; background: #e3f6fd; color: var(--navy); }
+.home-new { overflow: hidden; border-radius: 20px; background: var(--navy); color: #fff; }
+.home-new img { display: block; width: 100%; height: auto; }
+.home-new > div { display: grid; gap: 10px; padding: 18px 18px 20px; }
+.home-page .home-new h2 { font-size: 24px; line-height: 1.15; color: #fff; }
+.home-new p { margin: 0; font-size: 17px; line-height: 1.4; color: #fff; }
+.home-foot { display: grid; justify-items: center; gap: 2px; text-align: center; font-size: 16px; color: #44535e; }
+.home-foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--navy); font-weight: 600; text-decoration: underline; }
+.home-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 44; display: flex; justify-content: center; padding: 4px 6px calc(8px + env(safe-area-inset-bottom)); background: #0a0c10; border-top: 3px solid #30c6f3; }
+.home-bar a { flex: 1; max-width: 140px; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #c9d3da; font-size: 14px; font-weight: 700; }
+.home-bar a[aria-current] { color: #fff; }
+.home-bar a[aria-current] svg { color: #30c6f3; }
+.home-bar a:focus-visible { outline: 3px solid #30c6f3; outline-offset: -3px; }
+body:has(.home-bar) .back-to-top { bottom: calc(90px + env(safe-area-inset-bottom)); }
+.home-preview { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 10px 16px; background: #fff1e8; border-bottom: 2px solid #f46921; font-size: 16px; }
+.home-preview p { margin: 0; flex: 1 1 200px; }
+.home-preview button { min-height: 46px; padding: 0 18px; border: 0; border-radius: 99px; background: #c94f17; color: #fff; font-family: inherit; font-size: 16px; font-weight: 700; }
+.home-sub { background: #fff; }
+.home-page.home-sub .member-main { padding: 22px 18px 28px; }
+.home-page .home-title { margin: 0 0 16px; font-size: 32px; line-height: 1.1; }
+.home-sub .prayer-wall { margin-top: 24px; }
+.home-sub .event { scroll-margin-top: 76px; }
+.home-sub .text-size-bar { padding: 0; width: 100%; margin: 0; }
+.home-rows .home-second { margin: 14px 0 0; }
+.clip-editor fieldset { display: grid; gap: 12px; margin: 16px 0 0; padding: 14px; border: 1px solid #d5dee6; border-radius: 14px; min-width: 0; }
+.clip-editor legend { display: flex; align-items: center; gap: 10px; padding: 0 6px; font-weight: 800; font-size: 17px; }
+.clip-editor > p { font-size: 17px; line-height: 1.5; }
+.clip-times { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.clip-tools { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.clip-tools .text-button { min-height: 44px; display: inline-flex; align-items: center; gap: 5px; }
+.clip-tools .text-button:disabled { opacity: 0.4; }
+.clip-editor .voice-buttons { margin-top: 16px; }
+/* At the larger text sizes these big titles keep their size, so words don't break. */
+@media screen {
+  .home-page .home-hero h1, .home-page .home-title { zoom: calc(1 / var(--reading-zoom, 1)); }
+}
+@media (min-width: 721px) {
+  .home-page .home-hero { border-radius: 0 0 24px 24px; overflow: hidden; }
+  .home-hero > div { padding: 0 32px 30px; }
+}
+.home-page .home-preview .plain { background: none; color: #0a0c10; text-decoration: underline; padding: 0 6px; }
+.home-icon, .home-date, .home-row > svg, .home-events a > svg, .home-tiles svg { zoom: calc(1 / var(--reading-zoom, 1)); }

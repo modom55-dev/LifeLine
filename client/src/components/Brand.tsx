@@ -33,10 +33,10 @@ export default function Brand({ compact = false }: { compact?: boolean }) {
     <div className="brand brand-lifeline">
       <img
         className="lifeline-logo"
-        src="/brand/lifeline-logo.webp"
-        alt={`The WholeLife ${APP_IDENTITY.name} — ${APP_IDENTITY.tagline}`}
+        src="/brand/wholelife-lifeline.webp"
+        alt={`WholeLife Community Church ${APP_IDENTITY.name}`}
         width={1200}
-        height={334}
+        height={317}
       />
       {!compact && (
         <span className="brand-byline">{APP_IDENTITY.attribution}</span>

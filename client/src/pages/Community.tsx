@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BellRing, MessageSquareText, UserCheck, CalendarCheck, Check, HandHeart, LockKeyhole, LogIn, Mic, Phone, Send, Trash2 } from "lucide-react";
+import { BellRing, MessageSquareText, UserCheck, CalendarCheck, Check, HandHeart, House, LockKeyhole, LogIn, Mic, Phone, Send, Trash2 } from "lucide-react";
 import { formatDate } from "@shared/bulletin";
 import { trpc } from "@/lib/trpc";
 import { startLogin } from "@/const";
@@ -7,6 +7,7 @@ import Brand from "@/components/Brand";
 import { ServingAdmin } from "./Serving";
 import { TextsAdmin } from "./ChurchTexts";
 import { VoicePrayerAdmin } from "./VoicePrayer";
+import { FrontPageAdmin } from "./FrontPageAdmin";
 import { LoadingState, ErrorState } from "./Access";
 
 const when = (d: Date | string) =>
@@ -210,6 +211,7 @@ export function LeadersPage() {
     { href: "/prayer", icon: Phone, name: "Phone messages", text: "Prayer line and church number" },
     { href: "/signups", icon: CalendarCheck, name: "Event sign-ups", text: "Who is coming" },
     { href: "/voice", icon: Mic, name: "Record a prayer", text: "Monday and Friday prayers" },
+    { href: "/front", icon: House, name: "Front page", text: "Short videos that change each week" },
     { href: "/texts", icon: Send, name: "Church texts", text: "Text everyone or one group" },
     { href: "/serving", icon: MessageSquareText, name: "Serving reminders", text: "Monday texts" },
     { href: "/alerts", icon: BellRing, name: "Send an alert", text: "Message everyone with the phone app" },
@@ -265,6 +267,11 @@ export const TextsPage = () => (
 export const VoicePage = () => (
   <Standalone title="Record a prayer">
     <VoicePrayerAdmin />
+  </Standalone>
+);
+export const FrontAdminPage = () => (
+  <Standalone title="Front page">
+    <FrontPageAdmin />
   </Standalone>
 );
 export const SignupsPage = () => (
