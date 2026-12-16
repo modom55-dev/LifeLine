@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, Check, Eye, Plus, Trash2 } from "lucide-react";
-import { clipIndex, MAX_CLIP_SECONDS, toClock, toSeconds, youtubeId, type Clip } from "@shared/clips";
+import { clipFor, dayOf, DAYS, MAX_CLIP_SECONDS, toClock, toSeconds, youtubeId, type Clip } from "@shared/clips";
 import { churchToday } from "@shared/events";
 import { trpc } from "@/lib/trpc";
 import { ErrorState, LoadingState } from "./Access";
 
-type Draft = { link: string; start: string; stop: string; title: string };
-const draftOf = (c: Clip): Draft => ({ link: `https://youtu.be/${c.videoId}`, start: toClock(c.startAt), stop: toClock(c.endAt), title: c.title });
+type Draft = { day: number; link: string; start: string; stop: string; title: string };
+/** Monday first, the way the week runs on the page. */
+const WEEK = [1, 2, 3, 4, 5, 6, 0];
+const draftOf = (c: Clip): Draft => ({ day: c.day, link: `https://youtu.be/${c.videoId}`, start: toClock(c.startAt), stop: toClock(c.endAt), title: c.title });
 
 /** Leaders choose the short videos. The owner turns the new front page on or off. */
 export function FrontPageAdmin() {
@@ -48,7 +50,9 @@ function Switch({ on }: { on: boolean }) {
 function ClipEditor({ clips }: { clips: Clip[] }) {
   const utils = trpc.useUtils();
   const [list, setList] = useState<Draft[]>(() => clips.map(draftOf));
-  const now = clipIndex(list.length || 1, churchToday());
+  const today = churchToday();
+  const now = clipFor(clips, today);
+  const isNow = (d: Draft) => !!now && d.day === dayOf(today) && d.title === now.title && d.start === toClock(now.startAt);
   const save = trpc.front.saveClips.useMutation({
     onSuccess: () => {
       toast.success("Saved.");
@@ -75,23 +79,33 @@ function ClipEditor({ clips }: { clips: Clip[] }) {
       if (startAt === null || endAt === null) return toast.error(`${name}: write the times like 7:38.`);
       if (endAt <= startAt) return toast.error(`${name}: the stop time has to come after the start time.`);
       if (endAt - startAt > MAX_CLIP_SECONDS) return toast.error(`${name}: keep it to 5 minutes or less.`);
-      ready.push({ videoId, startAt, endAt, title: d.title.trim() });
+      ready.push({ day: d.day, videoId, startAt, endAt, title: d.title.trim() });
     }
     save.mutate({ clips: ready });
   };
   return (
     <section className="chat-panel clip-editor">
-      <h2>Short weekly videos</h2>
+      <h2>Short videos</h2>
       <p>
-        One plays each week, changing on Monday. After the last one, it starts over. Paste a link from the church YouTube
-        channel, then say where the moment starts and stops.
+        A new one plays each day. Put more than one on the same day and they take turns, week by week. Paste a link from
+        the church YouTube channel, then say where the moment starts and stops.
       </p>
       {list.map((d, i) => (
         <fieldset key={i}>
           <legend>
             Video {i + 1}
-            {i === now && <span className="chat-new">This week</span>}
+            {isNow(d) && <span className="chat-new">Today</span>}
           </legend>
+          <label>
+            Day
+            <select value={d.day} onChange={e => edit(i, { day: Number(e.target.value) })}>
+              {WEEK.map(n => (
+                <option key={n} value={n}>
+                  {DAYS[n]}
+                </option>
+              ))}
+            </select>
+          </label>
           <label>
             Title
             <input value={d.title} maxLength={80} onChange={e => edit(i, { title: e.target.value })} />
@@ -124,7 +138,7 @@ function ClipEditor({ clips }: { clips: Clip[] }) {
         </fieldset>
       ))}
       <div className="voice-buttons">
-        <button type="button" className="button secondary" onClick={() => setList(l => [...l, { link: "", start: "", stop: "", title: "" }])}>
+        <button type="button" className="button secondary" onClick={() => setList(l => [...l, { day: dayOf(today), link: "", start: "", stop: "", title: "" }])}>
           <Plus size={18} /> Add a video
         </button>
         <button type="button" className="button primary" disabled={save.isPending} onClick={submit}>

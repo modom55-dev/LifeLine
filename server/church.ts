@@ -1276,7 +1276,7 @@ export const voiceRouter = router({
     return { success: true as const };
   }),
 });
-/** The new front page and its short weekly videos. */
+/** The new front page and its short videos. */
 export const frontRouter = router({
   get: publicProcedure.query(async ({ ctx }) => {
     const church = await pilotChurch();

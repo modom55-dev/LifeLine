@@ -5010,6 +5010,7 @@ body:has(.home-bar) .back-to-top { bottom: calc(90px + env(safe-area-inset-botto
 .clip-tools .text-button { min-height: 44px; display: inline-flex; align-items: center; gap: 5px; }
 .clip-tools .text-button:disabled { opacity: 0.4; }
 .clip-editor .voice-buttons { margin-top: 16px; }
+.clip-editor select { border: 1px solid #b9c6d1; border-radius: 12px; padding: 0 14px; background: #fff; color: #0b2c4d; }
 /* At the larger text sizes these big titles keep their size, so words don't break. */
 @media screen {
   .home-page .home-hero h1, .home-page .home-title { zoom: calc(1 / var(--reading-zoom, 1)); }

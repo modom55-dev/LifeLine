@@ -16,7 +16,7 @@ export async function setOn(db: Db, churchId: number, on: boolean) {
 
 export async function clips(db: Db, churchId: number): Promise<Clip[]> {
   const rows = await db
-    .select({ videoId: homeClips.videoId, startAt: homeClips.startAt, endAt: homeClips.endAt, title: homeClips.title })
+    .select({ videoId: homeClips.videoId, startAt: homeClips.startAt, endAt: homeClips.endAt, title: homeClips.title, day: homeClips.day })
     .from(homeClips)
     .where(eq(homeClips.churchId, churchId))
     .orderBy(asc(homeClips.position));

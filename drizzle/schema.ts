@@ -463,7 +463,7 @@ export const voicePrayers = mysqlTable(
   table => [index("voicePrayers_church_idx").on(table.churchId, table.createdAt)]
 );
 
-/** Short YouTube moments for the front page. One plays each week, in order. */
+/** Short YouTube moments for the front page. Each has a weekday (0 is Sunday); those sharing a day take turns by week. */
 export const homeClips = mysqlTable("homeClips", {
   id: int("id").autoincrement().primaryKey(),
   churchId: int("churchId")
@@ -474,4 +474,5 @@ export const homeClips = mysqlTable("homeClips", {
   startAt: int("startAt").notNull(),
   endAt: int("endAt").notNull(),
   title: varchar("title", { length: 80 }).notNull(),
+  day: int("day").default(3).notNull(),
 });

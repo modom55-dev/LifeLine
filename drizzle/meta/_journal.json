@@ -113,6 +113,13 @@
       "when": 1797436800000,
       "tag": "0015_front_page_clips",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "5",
+      "when": 1797437400000,
+      "tag": "0016_clip_days",
+      "breakpoints": true
     }
   ]
 }

@@ -7,7 +7,7 @@ import {
   Newspaper, NotebookPen, Share2, UserCheck,
 } from "lucide-react";
 import type { Bulletin } from "@shared/bulletin";
-import { clipIndex } from "@shared/clips";
+import { clipFor, DAYS } from "@shared/clips";
 import { churchToday, eventKey, takesSignups } from "@shared/events";
 import { WHOLELIFE_REFERENCE as church } from "@shared/identity";
 import { setupPushAlerts, shareLifeLine } from "@/lib/native";
@@ -209,7 +209,7 @@ function FrontPage({ preview = false }: { preview?: boolean }) {
   const today = churchToday();
   const prayer = voice.data?.items[0];
   const clips = front.data?.clips ?? [];
-  const clip = clips[clipIndex(clips.length || 1, today)];
+  const clip = clipFor(clips, today);
   const coming = [...(m.bulletin?.events ?? [])].filter(e => e.date >= today).sort((a, b) => a.date.localeCompare(b.date));
   const sunday = nextSunday(today);
   // The Sunday event is already at the top of the page.
@@ -269,7 +269,7 @@ function FrontPage({ preview = false }: { preview?: boolean }) {
           {clip && (
             <section>
               <Heading href={`${BASE}/watch`} link="More videos">
-                This week’s video
+                Today’s video
               </Heading>
               <ClipCard key={`${clip.videoId}${clip.startAt}`} clip={clip} from="WholeLife" />
             </section>
@@ -456,8 +456,8 @@ export const WatchPage = () => <Page>{({ bulletin }) => <Videos live={bulletin.l
 function Videos({ live }: { live: string }) {
   const front = trpc.front.get.useQuery();
   const clips = front.data?.clips ?? [];
-  const now = clipIndex(clips.length || 1, churchToday());
-  const list = [...clips.slice(now), ...clips.slice(0, now)];
+  const now = clipFor(clips, churchToday());
+  const list = now ? [now, ...clips.filter(c => c !== now)] : [];
   return (
     <>
       <h1 className="home-title">Watch</h1>
@@ -468,7 +468,7 @@ function Videos({ live }: { live: string }) {
       <h2 className="home-second">Short moments</h2>
       <div className="home-clips">
         {list.map((c, i) => (
-          <ClipCard key={`${c.videoId}${c.startAt}`} clip={c} from={i === 0 ? "This week" : undefined} />
+          <ClipCard key={`${c.videoId}${c.startAt}`} clip={c} from={i === 0 ? "Today" : DAYS[c.day]} />
         ))}
       </div>
     </>
