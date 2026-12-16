@@ -111,12 +111,27 @@ async function sendEmail(to: string, subject: string, body: string) {
 }
 
 /** Kinds of text that go out from the church's own text number, never from the prayer line. */
-export const CHURCH_TEXT_KINDS = ["serving_reminder", "serving_welcome", "serving_test", "church_text"];
+export const CHURCH_TEXT_KINDS = ["serving_reminder", "serving_welcome", "serving_test", "church_text", "map_link"];
 const CHURCH_NUMBER_KEY = "churchTextNumber";
-/** The second church number, e.g. +18445550100, or "" until there is one. */
-export async function churchTextNumber(db: any): Promise<string> {
-  const [row] = await db.select().from(appSettings).where(eq(appSettings.name, CHURCH_NUMBER_KEY)).limit(1);
+const APPROVED_KEY = "churchTextsApproved";
+const readSetting = async (db: any, name: string): Promise<string> => {
+  const [row] = await db.select().from(appSettings).where(eq(appSettings.name, name)).limit(1);
   return row?.value ?? "";
+};
+/** The church's main number, e.g. +18337507070, or "" until there is one. Calls work as soon as it is set. */
+export const mainNumber = (db: any) => readSetting(db, CHURCH_NUMBER_KEY);
+/** The same number once the phone companies have approved it for texting; "" until then, so nothing is texted. */
+export const churchTextNumber = async (db: any) => ((await readSetting(db, APPROVED_KEY)) === "yes" ? mainNumber(db) : "");
+const PRAYER_MENU_KEY = "prayerLineNewMenu";
+/** Whether the prayer line plays the recorded menu too. The owner turns it on after trying the main number. */
+export const prayerLineNewMenu = async (db: any) => (await readSetting(db, PRAYER_MENU_KEY)) === "yes";
+export async function setPrayerLineNewMenu(db: any, on: boolean) {
+  const value = on ? "yes" : "no";
+  await db.insert(appSettings).values({ name: PRAYER_MENU_KEY, value }).onDuplicateKeyUpdate({ set: { value } });
+}
+export async function setTextsApproved(db: any, approved: boolean) {
+  const value = approved ? "yes" : "no";
+  await db.insert(appSettings).values({ name: APPROVED_KEY, value }).onDuplicateKeyUpdate({ set: { value } });
 }
 export async function setChurchTextNumber(db: any, value: string) {
   await db.insert(appSettings).values({ name: CHURCH_NUMBER_KEY, value }).onDuplicateKeyUpdate({ set: { value } });

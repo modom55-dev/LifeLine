@@ -61,7 +61,7 @@ const navigation = [
   { path: "/admin/editor", label: "Weekly bulletin", icon: FileText },
   { path: "/admin/cards", label: "Connection cards", icon: Inbox },
   { path: "/admin/ads", label: "Want Ads", icon: Megaphone },
-  { path: "/admin/prayer", label: "Prayer Line", icon: PrayerIcon },
+  { path: "/admin/prayer", label: "Phone messages", icon: PrayerIcon },
   { path: "/admin/wall", label: "Prayer Wall", icon: HeartHandshake },
   { path: "/admin/signups", label: "Event sign-ups", icon: CalendarCheck },
   { path: "/admin/groups", label: "Group chats", icon: MessagesSquare },

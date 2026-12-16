@@ -13,7 +13,8 @@ import {
   recordCard,
   unreadCount,
 } from "./connect";
-import { churchTextNumber, messagingConfig, setChurchTextNumber } from "./messaging";
+import { churchTextNumber, mainNumber, messagingConfig, setChurchTextNumber, setPrayerLineNewMenu, setTextsApproved } from "./messaging";
+import { personInput, setDeskPerson } from "./phoneMenu";
 import {
   AD_CATEGORIES,
   AD_DAYS,
@@ -847,7 +848,7 @@ export const prayerRouter = router({
 export async function prayerRecordingFor(ctx: TrpcContext, id: number, res: Response) {
   const church = await pilotChurch();
   if (!ctx.user || !(await canSendAlerts(ctx, church))) return res.status(404).end();
-  return streamRecording(await database(), church.id, id, res);
+  return streamRecording(await database(), church.id, id, res, ctx.req);
 }
 
 // ---- Staff check-in (leaders and paid volunteers) ----
@@ -1182,7 +1183,10 @@ export const servingRouter = router({
 // ---- Church texts ----
 
 export const textsRouter = router({
-  number: publicProcedure.query(async () => churchTextNumber(await database())),
+  number: publicProcedure.query(async () => {
+    const db = await database();
+    return { number: await mainNumber(db), approved: Boolean(await churchTextNumber(db)) };
+  }),
   join: memberMutation("signup", "Church texts")
     .input(serving.joinInput)
     .mutation(async ({ ctx, input }) => {
@@ -1217,7 +1221,24 @@ export const textsRouter = router({
     const phone = input.phone.trim() ? serving.toE164(input.phone) : "";
     if (phone === null) throw new TRPCError({ code: "BAD_REQUEST", message: "Enter the 10-digit number." });
     if (phone === PRAYER_LINE_NUMBER) throw new TRPCError({ code: "BAD_REQUEST", message: "That is the prayer line. Church texts need their own number." });
-    await setChurchTextNumber(await database(), phone);
+    const db = await database();
+    // A different number needs its own approval before it can text.
+    if (phone !== (await mainNumber(db))) await setTextsApproved(db, false);
+    await setChurchTextNumber(db, phone);
+    return { success: true as const };
+  }),
+  setApproved: ownerMutation.input(z.object({ approved: z.boolean() })).mutation(async ({ input }) => {
+    await setTextsApproved(await database(), input.approved);
+    return { success: true as const };
+  }),
+  setPrayerMenu: ownerMutation.input(z.object({ on: z.boolean() })).mutation(async ({ input }) => {
+    await setPrayerLineNewMenu(await database(), input.on);
+    return { success: true as const };
+  }),
+  setDesk: ownerMutation.input(personInput).mutation(async ({ input }) => {
+    const phone = serving.toE164(input.phone);
+    if (!phone) throw new TRPCError({ code: "BAD_REQUEST", message: "Enter a 10-digit phone number." });
+    await setDeskPerson(await database(), input.desk, { name: input.name, phone });
     return { success: true as const };
   }),
 });

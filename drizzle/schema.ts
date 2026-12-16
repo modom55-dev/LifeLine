@@ -224,6 +224,8 @@ export const prayerMessages = mysqlTable(
     callSid: varchar("callSid", { length: 64 }),
     recordingUrl: varchar("recordingUrl", { length: 500 }),
     recordingSeconds: int("recordingSeconds"),
+    /** Who it is for: "prayer" or "office" (recorded menus), or "team" (the first prayer line menu). */
+    desk: varchar("desk", { length: 20 }).default("team").notNull(),
     status: mysqlEnum("status", ["new", "prayed"]).default("new").notNull(),
     createdAt: datetime("createdAt", { mode: "date", fsp: 3 }).notNull(),
   },

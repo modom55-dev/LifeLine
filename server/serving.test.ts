@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { churches, outboundMessages } from "../drizzle/schema";
-import { setChurchTextNumber } from "./messaging";
+import { setChurchTextNumber, setTextsApproved } from "./messaging";
 import * as s from "./serving";
 
 const sheet = [
@@ -80,6 +80,7 @@ describe.skipIf(!process.env.DATABASE_URL)("serving texts", () => {
     await setChurchTextNumber(db, "");
     expect(await s.sendServingReminders(db, c, monday, load)).toBe("off"); // never from the prayer line
     await setChurchTextNumber(db, "+18445550100");
+    await setTextsApproved(db, true);
     expect(await s.sendServingReminders(db, c, new Date("2027-01-04T13:30:00Z"), load)).toBe("skipped");
     expect(await s.sendServingReminders(db, c, new Date("2027-01-05T15:00:00Z"), load)).toBe("skipped");
     expect(await mail()).toEqual([]);

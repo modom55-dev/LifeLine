@@ -5,7 +5,7 @@ import { countSegments, fullText } from "@shared/texts";
 import { churches, outboundMessages } from "../drizzle/schema";
 import * as t from "./churchTexts";
 import { importRoster, groupsOf, ensureGroups } from "./groupChat";
-import { deliverDueMessages, setChurchTextNumber } from "./messaging";
+import { deliverDueMessages, setChurchTextNumber, setTextsApproved } from "./messaging";
 import { contactInput, listContacts, saveContact } from "./serving";
 import * as v from "./voicePrayer";
 
@@ -56,6 +56,7 @@ describe.skipIf(!process.env.DATABASE_URL)("texts and prayers in the database", 
     await setChurchTextNumber(db, "");
     expect(await t.send(db, c, { body: "Service at 11", groupId: 0, people: 2 })).toHaveProperty("problem");
     await setChurchTextNumber(db, "+18445550100");
+    await setTextsApproved(db, true);
     expect(await t.send(db, c, { body: "Service at 11", groupId: 0, people: 3 })).toHaveProperty("problem"); // list changed
     expect(await t.send(db, c, { body: "Service at 11", groupId: 0, people: 2 })).toEqual({ people: 2 });
     expect(await t.send(db, c, { body: "Service at 11", groupId: 0, people: 2 })).toHaveProperty("problem"); // double tap
@@ -72,6 +73,7 @@ describe.skipIf(!process.env.DATABASE_URL)("texts and prayers in the database", 
     expect((await mail()).every(m => !m.sentAt && m.attempts === 0)).toBe(true);
     from.length = 0;
     await setChurchTextNumber(db, "+18445550100");
+    await setTextsApproved(db, true);
     await deliverDueMessages();
     expect((await mail()).every(m => m.sentAt)).toBe(true);
     expect(from.filter(f => f === "+18445550100")).toHaveLength(3);

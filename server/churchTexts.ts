@@ -3,7 +3,8 @@ import { z } from "zod";
 import { countSegments, fullText, TEXT_PRICE } from "@shared/texts";
 import { chatMembers, chatPeople, outboundMessages, servingContacts, textReplies } from "../drizzle/schema";
 import { chatsOpen, ensureGroups, groupsOf } from "./groupChat";
-import { churchTextNumber, messagingConfig } from "./messaging";
+import { churchTextNumber, mainNumber, messagingConfig, prayerLineNewMenu } from "./messaging";
+import { deskPerson } from "./phoneMenu";
 import { keysOf, listContacts, nameKey, toE164 } from "./serving";
 
 /**
@@ -45,7 +46,8 @@ export async function audiences(db: Db, churchId: number) {
 }
 
 export async function overview(db: Db, churchId: number) {
-  const [number, people, groups, replies, sent, open] = await Promise.all([
+  const [number, approved, people, groups, replies, sent, open] = await Promise.all([
+    mainNumber(db),
     churchTextNumber(db),
     listContacts(db, churchId),
     audiences(db, churchId),
@@ -65,6 +67,9 @@ export async function overview(db: Db, churchId: number) {
   }
   return {
     number,
+    approved: Boolean(approved),
+    prayerMenu: await prayerLineNewMenu(db),
+    desks: { prayer: await deskPerson(db, "prayer"), office: await deskPerson(db, "office") },
     connected: messagingConfig.smsReady,
     chatsOpen: open,
     price: TEXT_PRICE,
@@ -107,7 +112,7 @@ export async function saveReply(db: Db, churchId: number, from: string, body: st
     const person = (await listContacts(db, churchId)).find(c => c.phone === phone);
     await db.insert(textReplies).values({ churchId, phone, name: person?.name ?? "", body: body.slice(0, 1600) || "(no text)", createdAt: now });
   }
-  return recent.length ? "" : NO_REPLY;
+  return recent.length || !(await churchTextNumber(db)) ? "" : NO_REPLY;
 }
 
 /** Someone texted STOP to the church number: the carrier blocks them, and they come off the list. */

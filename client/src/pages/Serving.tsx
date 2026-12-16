@@ -29,7 +29,7 @@ export function ServingAdmin() {
       <section className="chat-panel">
         <h2>{d.on ? "Reminders are on" : "Reminders are off"}</h2>
         <p>{d.on ? "LifeLine sends them by itself every Monday." : "Nothing is texted until the church owner turns them on."}</p>
-        {!d.number && <p className="connection-error">These wait for the new church text number. They never go out from the prayer line.</p>}
+        {!d.number && <p className="connection-error">These wait until the church number is approved for texting. They never go out from the prayer line.</p>}
         {d.isOwner && (
           <button
             className={`button ${d.on ? "secondary" : "primary"}`}

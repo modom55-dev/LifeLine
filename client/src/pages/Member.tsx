@@ -147,7 +147,7 @@ export default function Member() {
                 <MessagesSquare size={20} /> Group chats
               </Link>
             )}
-            {textNumber.data && (
+            {textNumber.data?.approved && (
               <Link href="/c/wholelife/texts" className="button secondary group-chats-button no-print">
                 <MessageSquareText size={20} /> Get church texts
               </Link>

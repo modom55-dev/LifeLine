@@ -3,7 +3,8 @@ import type { Express, Request, Response } from "express";
 import { and, desc, eq, gt, count } from "drizzle-orm";
 import { outboundMessages, prayerMessages } from "../drizzle/schema";
 import { ENV } from "./_core/env";
-import { churchClock, churchTextNumber, messagingConfig } from "./messaging";
+import { churchClock, churchTextNumber, mainNumber, messagingConfig, prayerLineNewMenu } from "./messaging";
+import { deskPerson, listenLink, MAIN_MENU, messageFromToken, officeOpen, PRAYER_MENU, type Desk, type Step } from "./phoneMenu";
 import { optOut, saveReply } from "./churchTexts";
 
 /**
@@ -86,6 +87,12 @@ async function queueTeam(db: any, subject: string, email: string, sms: string, n
   if (queue.length) await db.insert(outboundMessages).values(queue);
 }
 
+type Line = "main" | "prayer";
+const MAP_TEXT =
+  "WholeLife Community Church, 105 Church Street, Totowa, NJ 07512. Map: https://maps.google.com/?q=105+Church+Street+Totowa+NJ+07512 See you Sunday at 11 AM! Reply STOP to opt out";
+const page = (title: string, body: string) =>
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WholeLife message</title><style>body{font:19px/1.5 system-ui,sans-serif;background:#eef3f9;color:#0b2c4d;margin:0;padding:24px}main{max-width:460px;margin:auto;background:#fff;border-radius:18px;padding:24px}h1{font-size:25px;margin:0 0 8px}audio{width:100%;margin:8px 0}.call{display:block;text-align:center;background:#0b2c4d;color:#fff;padding:14px;border-radius:12px;text-decoration:none;font-weight:700}</style></head><body><main><h1>${xml(title)}</h1>${body}</main></body></html>`;
+
 export function registerPrayerLineRoutes(
   app: Express,
   deps: { database: () => Promise<any>; churchId: () => Promise<number> }
@@ -95,7 +102,7 @@ export function registerPrayerLineRoutes(
   /** Texts and calls to the church's other number, which only sends news and reminders. */
   const toChurchNumber = async (req: Request) => {
     const to = String(req.body.To ?? "");
-    return to !== PRAYER_LINE_NUMBER && to === (await churchTextNumber(await deps.database()));
+    return to !== PRAYER_LINE_NUMBER && to === (await mainNumber(await deps.database()));
   };
 
   app.post("/api/twilio/sms", async (req, res) => {
@@ -160,6 +167,87 @@ export function registerPrayerLineRoutes(
   const recordOnly = () =>
     `<Record maxLength="120" playBeep="true" trim="trim-silence" action="/api/twilio/voice-done" recordingStatusCallback="/api/twilio/recording" recordingStatusCallbackMethod="POST"/>` +
     say("We did not receive a message. God bless you. Goodbye.");
+  // ---- Recorded menus ----
+  const play = (name: string) => `<Play>${ENV.appUrl}/phone/${name}.mp3</Play>`;
+  const choose = (line: Line, inner: string, action = "choice") =>
+    `<Gather numDigits="1" timeout="5" action="/api/twilio/${action}/${line}" method="POST">${inner}</Gather>`;
+  const take = (say: string) => play(say) + `<Record maxLength="180" playBeep="true" trim="trim-silence" action="/api/twilio/bye" recordingStatusCallback="/api/twilio/recording" recordingStatusCallbackMethod="POST"/><Hangup/>`;
+  const menu = (line: Line, first = false) =>
+    line === "main"
+      ? (first ? choose(line, play("welcome") + play("menu")) : "") + choose(line, play("menu")) + `<Redirect method="POST">/api/twilio/choice/main?Digits=0</Redirect>`
+      : choose(line, play("prayer-line")) + choose(line, play("prayer-line")) + `<Redirect method="POST">/api/twilio/choice/prayer?Digits=1</Redirect>`;
+  const route = async (req: Request, desk: Desk, note: string) => {
+    const db = await deps.database();
+    await db.update(prayerMessages).set({ desk, body: note }).where(eq(prayerMessages.callSid, String(req.body.CallSid ?? "")));
+  };
+  app.post("/api/twilio/choice/:line", async (req, res) => {
+    if (!fromTwilio(req)) return res.status(403).end();
+    const line: Line = req.params.line === "main" ? "main" : "prayer";
+    try {
+      const step: Step = (line === "main" ? MAIN_MENU : PRAYER_MENU)[String(req.body.Digits || req.query.Digits || "")] ?? { do: "menu" };
+      if (step.do === "menu") return twiml(res, menu(line));
+      const db = await deps.database();
+      if (step.do === "times") {
+        const map = (await churchTextNumber(db)) ? choose("main", play("map-link"), "map") : "";
+        return twiml(res, play("service-times") + map + menu("main"));
+      }
+      if (step.do === "record") {
+        await route(req, step.desk, step.note);
+        return twiml(res, take(step.say));
+      }
+      await route(req, "office", step.note);
+      const office = await deskPerson(db, "office");
+      if (!office || !officeOpen()) return twiml(res, take("leave-message"));
+      return twiml(res, `<Dial timeout="18" callerId="${xml(String(req.body.To ?? PRAYER_LINE_NUMBER))}" action="/api/twilio/rang" method="POST"><Number>${xml(office.phone)}</Number></Dial>`);
+    } catch (error) {
+      console.error("[phone] choice failed", error);
+      return twiml(res, take("leave-message"));
+    }
+  });
+  app.post("/api/twilio/rang", (req, res) => {
+    if (!fromTwilio(req)) return res.status(403).end();
+    twiml(res, String(req.body.DialCallStatus ?? "") === "completed" ? "<Hangup/>" : take("leave-message"));
+  });
+  app.post("/api/twilio/bye", (req, res) => {
+    if (!fromTwilio(req)) return res.status(403).end();
+    twiml(res, "<Hangup/>");
+  });
+  // Pressing 1 here is the caller asking for this one text.
+  app.post("/api/twilio/map/:line", async (req, res) => {
+    if (!fromTwilio(req)) return res.status(403).end();
+    if (String(req.body.Digits ?? "") !== "1") return twiml(res, menu("main"));
+    try {
+      const db = await deps.database();
+      const now = new Date();
+      if (await churchTextNumber(db))
+        await db.insert(outboundMessages).values({ channel: "sms", kind: "map_link", recipient: String(req.body.From ?? "").slice(0, 32), body: MAP_TEXT, sendAfter: now, createdAt: now });
+    } catch (error) {
+      console.error("[phone] map link failed", error);
+    }
+    twiml(res, menu("main"));
+  });
+  /** From the text a leader gets: one voicemail, no sign-in, for two weeks. */
+  app.get("/listen/:token", async (req, res) => {
+    const id = messageFromToken(req.params.token);
+    const db = id ? await deps.database() : null;
+    const [m] = db && id ? await db.select().from(prayerMessages).where(eq(prayerMessages.id, id)).limit(1) : [];
+    res.set("Cache-Control", "no-store");
+    if (!m?.recordingUrl) return res.status(404).type("html").send(page("This link has ended", "<p>Please sign in to LifeLine to hear older messages.</p>"));
+    const when = m.createdAt.toLocaleString("en-US", { timeZone: "America/New_York", weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
+    res.type("html").send(
+      page(m.body ?? "Phone message", `<p>From <a href="tel:${xml(m.fromNumber)}">${xml(prettyPhone(m.fromNumber))}</a><br>${xml(when)}</p><audio controls src="/listen/${xml(req.params.token)}/audio"></audio><p><a class="call" href="tel:${xml(m.fromNumber)}">Call back</a></p><small>Please keep this private.</small>`)
+    );
+  });
+  app.get("/listen/:token/audio", async (req, res) => {
+    const id = messageFromToken(req.params.token);
+    if (!id) return res.status(404).end();
+    try {
+      await streamRecording(await deps.database(), await deps.churchId(), id, res, req);
+    } catch {
+      if (!res.headersSent) res.status(502).end();
+    }
+  });
+
   // Labels the call's record so voicemails show who they were meant for.
   const noteFor = async (req: Request, note: string) => {
     try {
@@ -176,8 +264,6 @@ export function registerPrayerLineRoutes(
   app.post("/api/twilio/voice", async (req, res) => {
     if (!fromTwilio(req)) return res.status(403).end();
     try {
-      if (await toChurchNumber(req))
-        return twiml(res, say("Thank you for calling WholeLife Community Church. This number only sends text messages. For prayer, or to reach the church office, please call 8 6 6. 6 5 5. 7 7 2 9. God bless you.") + "<Hangup/>");
       const db = await deps.database();
       await db.insert(prayerMessages).values({
         churchId: await deps.churchId(),
@@ -188,6 +274,12 @@ export function registerPrayerLineRoutes(
       });
     } catch (error) {
       console.error("[prayer line] call log failed", error);
+    }
+    try {
+      if (await toChurchNumber(req)) return twiml(res, menu("main", true));
+      if (await prayerLineNewMenu(await deps.database())) return twiml(res, menu("prayer", true));
+    } catch (error) {
+      console.error("[phone] menu failed", error);
     }
     // Menu: 1 (or no choice) = prayer voicemail, 2 = church administration.
     twiml(
@@ -246,6 +338,19 @@ export function registerPrayerLineRoutes(
       await db.update(prayerMessages).set({ recordingUrl: url, recordingSeconds: seconds }).where(eq(prayerMessages.id, row.id));
       const who = prettyPhone(row.fromNumber);
       const label = row.body ? ` ${row.body.toLowerCase()}` : " (prayer request)";
+      // With the recorded menus, each message goes to the person the owner chose. Very short ones are hang-ups.
+      const person = row.desk !== "team" ? await deskPerson(db, row.desk as Desk) : null;
+      if (person) {
+        if (seconds < 2) return;
+        const now = new Date();
+        const queue: (typeof outboundMessages.$inferInsert)[] = [
+          { channel: "sms", kind: "phone_message", recipient: person.phone, body: `WholeLife phone message. ${row.body ?? "Prayer request"}, from ${who} (${seconds} sec). Listen: ${listenLink(row.id)}`, sendAfter: now, createdAt: now },
+        ];
+        for (const to of messagingConfig.alertEmails)
+          queue.push({ channel: "email", kind: "phone_message", recipient: to, subject: `${row.body ?? "Prayer request"}: message from ${who}`, body: `A ${seconds}-second message came in and was texted to ${person.name}.\n\nFrom: ${who}\nAbout: ${row.body ?? "Prayer request"}\n\nListen in LifeLine: ${link()}`, sendAfter: now, createdAt: now });
+        await db.insert(outboundMessages).values(queue);
+        return;
+      }
       await queueTeam(
         db,
         `Voicemail from ${who}${label}`,
@@ -276,6 +381,7 @@ export async function listPrayerMessages(db: any, churchId: number) {
       fromRaw: r.fromNumber,
       body: r.body,
       seconds: r.recordingSeconds,
+      desk: r.desk,
       hasRecording: Boolean(r.recordingUrl),
       status: r.status,
       createdAt: r.createdAt,
@@ -283,7 +389,7 @@ export async function listPrayerMessages(db: any, churchId: number) {
 }
 
 /** Streams a voicemail from Twilio for a signed-in leader. */
-export async function streamRecording(db: any, churchId: number, id: number, res: Response) {
+export async function streamRecording(db: any, churchId: number, id: number, res: Response, req?: Request) {
   const [row] = await db
     .select()
     .from(prayerMessages)
@@ -300,5 +406,15 @@ export async function streamRecording(db: any, churchId: number, id: number, res
   res.set("Content-Type", "audio/mpeg");
   res.set("Cache-Control", "private, max-age=600");
   res.removeHeader("Pragma");
-  res.send(Buffer.from(await upstream.arrayBuffer()));
+  const data = Buffer.from(await upstream.arrayBuffer());
+  res.set("Accept-Ranges", "bytes");
+  // iPhones ask for sound in pieces.
+  const range = /^bytes=(\d+)-(\d*)$/.exec(req?.headers.range ?? "");
+  if (range) {
+    const start = Number(range[1]);
+    const end = range[2] ? Math.min(Number(range[2]), data.length - 1) : data.length - 1;
+    if (start > end) return res.status(416).set("Content-Range", `bytes */${data.length}`).end();
+    return res.status(206).set("Content-Range", `bytes ${start}-${end}/${data.length}`).end(data.subarray(start, end + 1));
+  }
+  res.send(data);
 }

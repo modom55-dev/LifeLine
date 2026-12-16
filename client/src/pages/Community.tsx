@@ -211,7 +211,7 @@ export function LeadersPage() {
   const pilot = trpc.pilot.status.useQuery();
   const pages = [
     { href: "/wall", icon: HandHeart, name: "Prayer Wall", text: "Approve prayer requests" },
-    { href: "/prayer", icon: Phone, name: "Prayer Line", text: "Texts and voicemails to (866) 655-PRAY" },
+    { href: "/prayer", icon: Phone, name: "Phone messages", text: "Prayer line and church number" },
     { href: "/signups", icon: CalendarCheck, name: "Event sign-ups", text: "Who is coming" },
     { href: "/voice", icon: Mic, name: "Record a prayer", text: "Monday and Friday prayers" },
     { href: "/texts", icon: Send, name: "Church texts", text: "Text everyone or one group" },

@@ -18,7 +18,8 @@ export function TextsJoinPage() {
   const number = trpc.texts.number.useQuery();
   const [form, setForm] = useState({ name: "", phone: "", news: false, serving: false, website: "" });
   const join = trpc.texts.join.useMutation();
-  const from = number.data ? ` from ${pretty(number.data)}` : "";
+  const main = number.data?.number ? pretty(number.data.number) : "";
+  const from = main ? ` from ${main}` : "";
   return (
     <div className="member-page chat-page">
       <header className="member-header no-print">
@@ -37,9 +38,8 @@ export function TextsJoinPage() {
             </span>
             <h3>Thank you, {form.name.trim().split(" ")[0]}. You're signed up.</h3>
             <p>
-              {number.data
-                ? `Your texts will come from ${pretty(number.data)}. Save it in your phone as WholeLife.`
-                : "Texts start once our new church text number is ready."}
+              {main && `Your texts will come from ${main}. Save it in your phone as WholeLife.`}
+              {!number.data?.approved && " Texts start as soon as our new number is ready."}
             </p>
           </section>
         ) : (
@@ -125,6 +125,8 @@ export function TextsAdmin() {
   });
   const remove = trpc.texts.remove.useMutation({ onSuccess: refresh, onError: fail });
   const test = trpc.texts.test.useMutation({ onSuccess: () => toast.success("Test text is on its way."), onError: fail });
+  const setPrayerMenu = trpc.texts.setPrayerMenu.useMutation({ onSuccess: refresh, onError: fail });
+  const setApproved = trpc.texts.setApproved.useMutation({ onSuccess: refresh, onError: fail });
   const setNumber = trpc.texts.setNumber.useMutation({ onSuccess: refresh, onError: fail });
   const save = trpc.texts.save.useMutation({
     onSuccess: async () => {
@@ -137,7 +139,7 @@ export function TextsAdmin() {
   if (q.isLoading) return <LoadingState />;
   if (q.error) return <ErrorState message={q.error.message} retry={() => q.refetch()} />;
   const d = q.data!;
-  const ready = Boolean(d.number) && d.connected;
+  const ready = d.approved && d.connected;
   const group = d.groups.find(g => g.id === groupId) ?? d.groups[0];
   const parts = body.trim() ? countSegments(fullText(body)) : 0;
   const cost = parts * group.people * d.price;
@@ -154,7 +156,7 @@ export function TextsAdmin() {
       {!ready && (
         <section className="chat-panel texts-wait">
           <h2>Waiting for the new number</h2>
-          <p>Nothing can be sent until the church's text number is approved and added here. People can sign up now.</p>
+          <p>Texting stays off until the phone companies approve the church's number. People can sign up now.</p>
         </section>
       )}
       <section className="chat-panel">
@@ -284,8 +286,18 @@ export function TextsAdmin() {
       </section>
       {d.isOwner && (
         <section className="chat-panel">
-          <h2>Church text number</h2>
-          <p>{d.number ? `Texts go out from ${pretty(d.number)}.` : "Not added yet. Add it only after the number is approved."}</p>
+          <h2>Church number</h2>
+          <p>{d.number ? `${pretty(d.number)} answers calls now.` : "Not added yet."}</p>
+          {d.number && (
+            <button
+              type="button"
+              className={`button ${d.approved ? "secondary" : "primary"}`}
+              disabled={setApproved.isPending}
+              onClick={() => (d.approved || window.confirm("Only turn this on after Twilio says the number is approved for texting. Turn on texting?")) && setApproved.mutate({ approved: !d.approved })}
+            >
+              {d.approved ? "Turn texting off" : "Twilio approved it. Turn on texting"}
+            </button>
+          )}
           <form
             onSubmit={e => {
               e.preventDefault();
@@ -303,6 +315,52 @@ export function TextsAdmin() {
           </form>
         </section>
       )}
+      {d.isOwner && (
+        <section className="chat-panel">
+          <h2>Who gets phone messages</h2>
+          <p>They get a text with a link to each voicemail. The church office phone also rings daily from 9 AM to 7 PM.</p>
+          <DeskForm key={`p${d.desks.prayer?.phone}`} desk="prayer" label="Prayer requests" now={d.desks.prayer} onSaved={refresh} />
+          <DeskForm key={`o${d.desks.office?.phone}`} desk="office" label="Funerals, visitors and church office" now={d.desks.office} onSaved={refresh} />
+          <h3>Prayer line, (866) 655-PRAY</h3>
+          <p>{d.prayerMenu ? "Plays Bishop's recorded menu." : "Still plays the first menu. Switch it after trying the church number."}</p>
+          <button type="button" className={`button ${d.prayerMenu ? "secondary" : "primary"}`} disabled={setPrayerMenu.isPending} onClick={() => setPrayerMenu.mutate({ on: !d.prayerMenu })}>
+            {d.prayerMenu ? "Go back to the first menu" : "Use the recorded menu"}
+          </button>
+        </section>
+      )}
     </>
+  );
+}
+
+function DeskForm({ desk, label, now, onSaved }: { desk: "prayer" | "office"; label: string; now: { name: string; phone: string } | null; onSaved: () => void }) {
+  const [name, setName] = useState(now?.name ?? "");
+  const [phone, setPhone] = useState(now ? pretty(now.phone) : "");
+  const save = trpc.texts.setDesk.useMutation({
+    onSuccess: () => {
+      toast.success("Saved");
+      onSaved();
+    },
+    onError: e => toast.error(e.message.startsWith("[") ? "Check the name and phone number." : e.message),
+  });
+  return (
+    <form
+      onSubmit={e => {
+        e.preventDefault();
+        save.mutate({ desk, name, phone });
+      }}
+    >
+      <h3>{label}</h3>
+      <label>
+        Name
+        <input value={name} onChange={e => setName(e.target.value)} required minLength={2} maxLength={80} aria-label={`${label}: name`} />
+      </label>
+      <label>
+        Phone
+        <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} required maxLength={40} aria-label={`${label}: phone`} />
+      </label>
+      <button className="button secondary" disabled={save.isPending}>
+        Save
+      </button>
+    </form>
   );
 }

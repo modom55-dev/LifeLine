@@ -54,7 +54,7 @@ export default function PrayerLine() {
               disabled={setStatus.isPending}
               onClick={() => setStatus.mutate({ id: i.id, status: "prayed" })}
             >
-              <Check size={16} /> Prayed for
+              <Check size={16} /> {i.desk === "office" ? "Done" : "Prayed for"}
             </button>
           ) : (
             <button
@@ -77,21 +77,21 @@ export default function PrayerLine() {
     <>
       <div className="page-heading">
         <div>
-          <span className="eyebrow">(866) 655-PRAY</span>
-          <h1>Prayer Line</h1>
+          <span className="eyebrow">PRAYER LINE AND CHURCH NUMBER</span>
+          <h1>Phone messages</h1>
           <p>
-            Texts and voicemails sent to the church prayer line. You and the team also get each
-            one by text and email. Mark each request once someone has prayed.
+            Texts and voicemails from callers. The label shows what each one is about. Mark each
+            one once someone has prayed or called back.
           </p>
         </div>
       </div>
       <h2 className="ad-admin-heading">
-        <HandHeart size={18} /> New requests ({open.length})
+        <HandHeart size={18} /> New ({open.length})
       </h2>
-      {open.length === 0 ? <p className="muted">No new prayer requests.</p> : <div className="card-inbox">{open.map(card)}</div>}
+      {open.length === 0 ? <p className="muted">No new messages.</p> : <div className="card-inbox">{open.map(card)}</div>}
       {done.length > 0 && (
         <>
-          <h2 className="ad-admin-heading">Prayed for ({done.length})</h2>
+          <h2 className="ad-admin-heading">Finished ({done.length})</h2>
           <div className="card-inbox">{done.map(card)}</div>
         </>
       )}
