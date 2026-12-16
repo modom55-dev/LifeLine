@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
-import { BellRing, MessageSquareText, UserCheck, CalendarCheck, Check, HandHeart, LockKeyhole, LogIn, Phone, Trash2 } from "lucide-react";
+import { BellRing, MessageSquareText, UserCheck, CalendarCheck, Check, HandHeart, LockKeyhole, LogIn, Mic, Phone, Send, Trash2 } from "lucide-react";
 import { formatDate } from "@shared/bulletin";
 import { trpc } from "@/lib/trpc";
 import { startLogin } from "@/const";
 import Brand from "@/components/Brand";
 import { ServingAdmin } from "./Serving";
+import { TextsAdmin } from "./ChurchTexts";
+import { VoicePrayerAdmin } from "./VoicePrayer";
 import { LoadingState, ErrorState } from "./Access";
 
 const when = (d: Date | string) =>
@@ -211,7 +213,9 @@ export function LeadersPage() {
     { href: "/wall", icon: HandHeart, name: "Prayer Wall", text: "Approve prayer requests" },
     { href: "/prayer", icon: Phone, name: "Prayer Line", text: "Texts and voicemails to (866) 655-PRAY" },
     { href: "/signups", icon: CalendarCheck, name: "Event sign-ups", text: "Who is coming" },
-    { href: "/serving", icon: MessageSquareText, name: "Serving reminders", text: "Monday texts and replies" },
+    { href: "/voice", icon: Mic, name: "Record a prayer", text: "Monday and Friday prayers" },
+    { href: "/texts", icon: Send, name: "Church texts", text: "Text everyone or one group" },
+    { href: "/serving", icon: MessageSquareText, name: "Serving reminders", text: "Monday texts" },
     { href: "/alerts", icon: BellRing, name: "Send an alert", text: "Message everyone with the phone app" },
     { href: "/staff", icon: UserCheck, name: "Staff check-in", text: "Staff list, PINs and hours" },
   ];
@@ -258,6 +262,16 @@ export const WallPage = () => (
 export const ServingPage = () => (
   <Standalone title="Serving reminders">
     <ServingAdmin />
+  </Standalone>
+);
+export const TextsPage = () => (
+  <Standalone title="Church texts">
+    <TextsAdmin />
+  </Standalone>
+);
+export const VoicePage = () => (
+  <Standalone title="Record a prayer">
+    <VoicePrayerAdmin />
   </Standalone>
 );
 export const SignupsPage = () => (

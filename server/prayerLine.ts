@@ -3,8 +3,8 @@ import type { Express, Request, Response } from "express";
 import { and, desc, eq, gt, count } from "drizzle-orm";
 import { outboundMessages, prayerMessages } from "../drizzle/schema";
 import { ENV } from "./_core/env";
-import { churchClock, messagingConfig } from "./messaging";
-import { volunteerReply } from "./serving";
+import { churchClock, churchTextNumber, messagingConfig } from "./messaging";
+import { optOut, saveReply } from "./churchTexts";
 
 /**
  * The church prayer line, (866) 655-PRAY.
@@ -42,6 +42,8 @@ const SHELLEY_DEFAULT = "+12013625600";
 const THANKS = "Thank you. Your prayer request was received, and we are praying with you. God bless you.";
 // Carrier keywords: Twilio handles opt-out/help itself; never forward these.
 const KEYWORDS = new Set(["STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT", "REVOKE", "OPTOUT", "START", "UNSTOP", "YES", "HELP", "INFO"]);
+
+const STOP_WORDS = new Set(["STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT", "REVOKE", "OPTOUT"]);
 
 const xml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -90,19 +92,35 @@ export function registerPrayerLineRoutes(
 ) {
   const link = () => (ENV.appUrl ? `${ENV.appUrl}/admin/prayer` : "LifeLine → Prayer Line");
 
+  /** Texts and calls to the church's other number, which only sends news and reminders. */
+  const toChurchNumber = async (req: Request) => {
+    const to = String(req.body.To ?? "");
+    return to !== PRAYER_LINE_NUMBER && to === (await churchTextNumber(await deps.database()));
+  };
+
   app.post("/api/twilio/sms", async (req, res) => {
     if (!fromTwilio(req)) return res.status(403).end();
     const from = String(req.body.From ?? "").slice(0, 32);
     const body = String(req.body.Body ?? "").trim().slice(0, 1600);
+    try {
+      if (await toChurchNumber(req)) {
+        const db = await deps.database();
+        const word = body.toUpperCase();
+        if (STOP_WORDS.has(word)) await optOut(db, await deps.churchId(), from);
+        if (!from || KEYWORDS.has(word)) return twiml(res, "");
+        const answer = await saveReply(db, await deps.churchId(), from, body);
+        return twiml(res, answer ? `<Message>${xml(answer)}</Message>` : "");
+      }
+    } catch (error) {
+      console.error("[church texts] reply failed", error);
+      return twiml(res, "");
+    }
     if (!from || KEYWORDS.has(body.toUpperCase())) return twiml(res, "");
     if (isTeam(from)) return twiml(res, `<Message>${xml(TEAM_REPLY)}</Message>`);
     try {
       const db = await deps.database();
       const churchId = await deps.churchId();
       const now = new Date();
-      // Volunteers answering a serving reminder go to the church office, not the prayer list.
-      const answer = await volunteerReply(db, churchId, from, body, LINES["2"].phone(), now);
-      if (answer !== null) return twiml(res, answer ? `<Message>${xml(answer)}</Message>` : "");
       const hourAgo = new Date(now.getTime() - 60 * 60 * 1000);
       const [{ n: recent }] = await db
         .select({ n: count() })
@@ -158,6 +176,8 @@ export function registerPrayerLineRoutes(
   app.post("/api/twilio/voice", async (req, res) => {
     if (!fromTwilio(req)) return res.status(403).end();
     try {
+      if (await toChurchNumber(req))
+        return twiml(res, say("Thank you for calling WholeLife Community Church. This number only sends text messages. For prayer, or to reach the church office, please call 8 6 6. 6 5 5. 7 7 2 9. God bless you.") + "<Hangup/>");
       const db = await deps.database();
       await db.insert(prayerMessages).values({
         churchId: await deps.churchId(),

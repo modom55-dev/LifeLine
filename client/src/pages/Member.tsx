@@ -1,4 +1,4 @@
-import { ArrowLeft, LockKeyhole, LogOut, HeartHandshake, Newspaper, Share2, MessageCircleHeart, UserCheck, HandHeart, ALargeSmall, MessagesSquare } from "lucide-react";
+import { ArrowLeft, LockKeyhole, LogOut, HeartHandshake, Newspaper, Share2, MessageCircleHeart, UserCheck, HandHeart, ALargeSmall, MessagesSquare, MessageSquareText, CirclePlay } from "lucide-react";
 import { toast } from "sonner";
 import { setupPushAlerts, shareLifeLine } from "@/lib/native";
 import { useEffect, useState } from "react";
@@ -28,6 +28,10 @@ export default function Member() {
   const staff = trpc.checkin.me.useQuery(undefined, { retry: false });
   // Group chats show once the owner opens them; until then only the owner sees the button.
   const chat = trpc.chat.me.useQuery(undefined, { retry: false });
+  // The newest recorded prayer, and text sign-ups once the church has its text number.
+  const voice = trpc.voice.list.useQuery(undefined, { retry: false });
+  const textNumber = trpc.texts.number.useQuery(undefined, { retry: false });
+  const prayer = voice.data?.items[0];
   const registerPush = trpc.push.register.useMutation();
   const pushOn = pushConfig.data?.registration === true;
   useEffect(() => {
@@ -129,9 +133,23 @@ export default function Member() {
                 </span>
               </a>
             </div>
+            {prayer && (
+              <Link href="/c/wholelife/prayer" className="voice-card no-print">
+                <CirclePlay size={40} aria-hidden />
+                <span>
+                  <strong>{prayer.title}</strong>
+                  <small>Tap to pray with {prayer.speaker}</small>
+                </span>
+              </Link>
+            )}
             {chat.data && chat.data.state !== "closed" && (
               <Link href="/c/wholelife/groups" className="button secondary group-chats-button no-print">
                 <MessagesSquare size={20} /> Group chats
+              </Link>
+            )}
+            {textNumber.data && (
+              <Link href="/c/wholelife/texts" className="button secondary group-chats-button no-print">
+                <MessageSquareText size={20} /> Get church texts
               </Link>
             )}
             {staff.data && (

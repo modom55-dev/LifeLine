@@ -13,7 +13,7 @@ import {
   recordCard,
   unreadCount,
 } from "./connect";
-import { messagingConfig } from "./messaging";
+import { churchTextNumber, messagingConfig, setChurchTextNumber } from "./messaging";
 import {
   AD_CATEGORIES,
   AD_DAYS,
@@ -51,8 +51,10 @@ import {
 import { cancelInput, cancelSignup, removeSignup, saveSignup, signupInput, signupsByEvent } from "./eventSignups";
 import * as chat from "./groupChat";
 import * as serving from "./serving";
+import * as texts from "./churchTexts";
+import * as voice from "./voicePrayer";
 import { addLeader, isLeader, leaderInput, listLeaders, removeLeader } from "./leaders";
-import { listPrayerMessages, streamRecording } from "./prayerLine";
+import { listPrayerMessages, PRAYER_LINE_NUMBER, streamRecording } from "./prayerLine";
 import { prayerMessages, staffMembers } from "../drizzle/schema";
 import {
   DEFAULT_RADIUS_METERS,
@@ -1167,7 +1169,21 @@ export const chatRouter = router({
 // ---- Serving reminders ----
 
 export const servingRouter = router({
-  join: memberMutation("signup", "Serving reminders")
+  overview: senderProcedure.query(async ({ ctx }) => ({
+    ...(await serving.servingOverview(await database(), ctx.church.id)),
+    isOwner: isOwner(ctx, ctx.church),
+  })),
+  setOn: ownerMutation.input(z.object({ on: z.boolean() })).mutation(async ({ ctx, input }) => {
+    await serving.setReminders(await database(), ctx.church.id, input.on);
+    return { success: true as const };
+  }),
+});
+
+// ---- Church texts ----
+
+export const textsRouter = router({
+  number: publicProcedure.query(async () => churchTextNumber(await database())),
+  join: memberMutation("signup", "Church texts")
     .input(serving.joinInput)
     .mutation(async ({ ctx, input }) => {
       if (!input.website && !(await serving.join(await database(), ctx.church.id, input)))
@@ -1175,9 +1191,14 @@ export const servingRouter = router({
       return { success: true as const };
     }),
   overview: senderProcedure.query(async ({ ctx }) => ({
-    ...(await serving.servingOverview(await database(), ctx.church.id)),
+    ...(await texts.overview(await database(), ctx.church.id)),
     isOwner: isOwner(ctx, ctx.church),
   })),
+  send: leaderMutation.input(texts.sendInput).mutation(async ({ ctx, input }) => {
+    const result = await texts.send(await database(), ctx.church.id, input);
+    if ("problem" in result) throw new TRPCError({ code: "PRECONDITION_FAILED", message: result.problem });
+    return result;
+  }),
   save: leaderMutation.input(serving.contactInput).mutation(async ({ ctx, input }) => {
     await serving.saveContact(await database(), ctx.church.id, input);
     return { success: true as const };
@@ -1187,12 +1208,53 @@ export const servingRouter = router({
     return { success: true as const };
   }),
   test: leaderMutation.input(itemId).mutation(async ({ ctx, input }) => {
-    if (!(await serving.sendTest(await database(), ctx.church.id, input.id)))
-      throw new TRPCError({ code: "NOT_FOUND", message: "Person not found." });
+    const db = await database();
+    if (!(await churchTextNumber(db))) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The church text number isn't set up yet." });
+    if (!(await serving.sendTest(db, ctx.church.id, input.id))) throw new TRPCError({ code: "NOT_FOUND", message: "Person not found." });
     return { success: true as const };
   }),
-  setOn: ownerMutation.input(z.object({ on: z.boolean() })).mutation(async ({ ctx, input }) => {
-    await serving.setReminders(await database(), ctx.church.id, input.on);
+  setNumber: ownerMutation.input(z.object({ phone: z.string().max(40) })).mutation(async ({ input }) => {
+    const phone = input.phone.trim() ? serving.toE164(input.phone) : "";
+    if (phone === null) throw new TRPCError({ code: "BAD_REQUEST", message: "Enter the 10-digit number." });
+    if (phone === PRAYER_LINE_NUMBER) throw new TRPCError({ code: "BAD_REQUEST", message: "That is the prayer line. Church texts need their own number." });
+    await setChurchTextNumber(await database(), phone);
     return { success: true as const };
   }),
 });
+
+// ---- Recorded prayers ----
+
+/** Leaders always; the church family once the owner opens it. */
+async function canHearPrayers(ctx: TrpcContext, church: ChurchRow) {
+  if (ctx.user && (await canSendAlerts(ctx, church))) return true;
+  return (await hasMemberAccess(ctx, church)) && voice.isOpen(await database(), church.id);
+}
+export const voiceRouter = router({
+  list: publicProcedure.query(async ({ ctx }) => {
+    const church = await pilotChurch();
+    if (!(await canHearPrayers(ctx, church))) return { open: false as const, items: [] };
+    return { open: true as const, items: await voice.list(await database(), church.id) };
+  }),
+  admin: senderProcedure.query(async ({ ctx }) => {
+    const db = await database();
+    return { open: await voice.isOpen(db, ctx.church.id), items: await voice.list(db, ctx.church.id, 100), isOwner: isOwner(ctx, ctx.church) };
+  }),
+  save: leaderMutation.input(voice.saveInput).mutation(async ({ ctx, input }) => {
+    if (!(await voice.save(await database(), ctx.church.id, input)))
+      throw new TRPCError({ code: "BAD_REQUEST", message: "That file can't be played here. Please choose a voice memo or an MP3." });
+    return { success: true as const };
+  }),
+  remove: leaderMutation.input(itemId).mutation(async ({ ctx, input }) => {
+    await voice.remove(await database(), ctx.church.id, input.id);
+    return { success: true as const };
+  }),
+  setOpen: ownerMutation.input(z.object({ open: z.boolean() })).mutation(async ({ ctx, input }) => {
+    await voice.setOpen(await database(), ctx.church.id, input.open);
+    return { success: true as const };
+  }),
+});
+export async function voicePrayerFor(ctx: TrpcContext, id: number, res: Response) {
+  const church = await pilotChurch();
+  if (!(await canHearPrayers(ctx, church))) return res.status(404).end();
+  return voice.stream(await database(), church.id, id, ctx.req, res);
+}

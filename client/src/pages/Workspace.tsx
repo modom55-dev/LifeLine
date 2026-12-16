@@ -29,6 +29,7 @@ import {
   UserCheck,
   HeartHandshake,
   CalendarCheck,
+  Mic,
 } from "lucide-react";
 import { useState } from "react";
 import ChurchReference, {
@@ -50,6 +51,8 @@ import PrayerLine from "./PrayerLine";
 import { EventSignupsAdmin, PrayerWallAdmin } from "./Community";
 import { GroupsAdmin } from "./Groups";
 import { ServingAdmin } from "./Serving";
+import { TextsAdmin } from "./ChurchTexts";
+import { VoicePrayerAdmin } from "./VoicePrayer";
 import StaffLog from "./StaffCheckin";
 import Access, { LoadingState, ErrorState } from "./Access";
 
@@ -62,6 +65,8 @@ const navigation = [
   { path: "/admin/wall", label: "Prayer Wall", icon: HeartHandshake },
   { path: "/admin/signups", label: "Event sign-ups", icon: CalendarCheck },
   { path: "/admin/groups", label: "Group chats", icon: MessagesSquare },
+  { path: "/admin/voice", label: "Record a prayer", icon: Mic },
+  { path: "/admin/texts", label: "Church texts", icon: Send },
   { path: "/admin/serving", label: "Serving reminders", icon: MessageSquareText },
   { path: "/admin/alerts", label: "Send an alert", icon: BellRing },
   { path: "/admin/staff", label: "Staff check-in", icon: UserCheck },
@@ -582,6 +587,10 @@ export default function Workspace() {
             <PrayerLine />
           ) : section === "wall" ? (
             <PrayerWallAdmin />
+          ) : section === "voice" ? (
+            <VoicePrayerAdmin />
+          ) : section === "texts" ? (
+            <TextsAdmin />
           ) : section === "serving" ? (
             <ServingAdmin />
           ) : section === "groups" ? (

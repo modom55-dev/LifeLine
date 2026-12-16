@@ -1,5 +1,5 @@
 import { and, asc, eq, isNull, lte, lt } from "drizzle-orm";
-import { outboundMessages } from "../drizzle/schema";
+import { appSettings, outboundMessages } from "../drizzle/schema";
 import { getDb } from "./db";
 
 export const CHURCH_TZ = "America/New_York";
@@ -110,7 +110,19 @@ async function sendEmail(to: string, subject: string, body: string) {
   if (!response.ok) throw new Error(`Email provider returned ${response.status}`);
 }
 
-async function sendSms(to: string, body: string) {
+/** Kinds of text that go out from the church's own text number, never from the prayer line. */
+export const CHURCH_TEXT_KINDS = ["serving_reminder", "serving_welcome", "serving_test", "church_text"];
+const CHURCH_NUMBER_KEY = "churchTextNumber";
+/** The second church number, e.g. +18445550100, or "" until there is one. */
+export async function churchTextNumber(db: any): Promise<string> {
+  const [row] = await db.select().from(appSettings).where(eq(appSettings.name, CHURCH_NUMBER_KEY)).limit(1);
+  return row?.value ?? "";
+}
+export async function setChurchTextNumber(db: any, value: string) {
+  await db.insert(appSettings).values({ name: CHURCH_NUMBER_KEY, value }).onDuplicateKeyUpdate({ set: { value } });
+}
+
+async function sendSms(to: string, body: string, from = read("TWILIO_FROM")) {
   const sid = read("TWILIO_ACCOUNT_SID");
   const auth = Buffer.from(`${sid}:${read("TWILIO_AUTH_TOKEN")}`).toString("base64");
   const response = await fetch(
@@ -121,7 +133,7 @@ async function sendSms(to: string, body: string) {
         Authorization: `Basic ${auth}`,
         "Content-Type": "application/x-www-form-urlencoded",
       },
-      body: new URLSearchParams({ To: to, From: read("TWILIO_FROM"), Body: body }),
+      body: new URLSearchParams({ To: to, From: from, Body: body }),
       signal: AbortSignal.timeout(15000),
     }
   );
@@ -154,9 +166,10 @@ export async function deliverDueMessages(now = new Date()) {
       )
     )
     .orderBy(asc(outboundMessages.sendAfter))
-    .limit(25);
+    .limit(60);
   let sent = 0;
   let failed = 0;
+  const churchNumber = due.some(m => CHURCH_TEXT_KINDS.includes(m.kind)) ? await churchTextNumber(db) : "";
   const staleCutoff = now.getTime() - 48 * 60 * 60 * 1000;
   for (const message of due) {
     const ready =
@@ -166,6 +179,7 @@ export async function deliverDueMessages(now = new Date()) {
         console.warn(`[messaging] text #${message.id} waiting: Twilio not configured (${missingSmsSettings().join(", ")})`);
       continue; // stays queued until the provider is connected
     }
+    const fromChurch = CHURCH_TEXT_KINDS.includes(message.kind);
     // Team alerts that sat unsent for 2+ days (e.g. while a number awaited approval) are no longer useful.
     if (message.kind !== "guest_thanks_1" && message.kind !== "guest_thanks_2" && message.sendAfter.getTime() < staleCutoff && message.attempts === 0 && message.kind !== "sms_test") {
       await db
@@ -174,10 +188,11 @@ export async function deliverDueMessages(now = new Date()) {
         .where(eq(outboundMessages.id, message.id));
       continue;
     }
+    if (fromChurch && !churchNumber) continue; // waits for the church number; never falls back to the prayer line
     try {
       if (message.channel === "email")
         await sendEmail(message.recipient, message.subject ?? "WholeLife", message.body);
-      else await sendSms(message.recipient, message.body);
+      else await sendSms(message.recipient, message.body, fromChurch ? churchNumber : undefined);
       await db
         .update(outboundMessages)
         .set({ sentAt: new Date(), attempts: message.attempts + 1, lastError: null })

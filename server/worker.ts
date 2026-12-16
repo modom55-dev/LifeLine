@@ -111,7 +111,18 @@ async function servingReminders(now = new Date()) {
 }
 
 export function startWorker() {
+  // A long send can outlast a minute; never run two at once or people would be texted twice.
+  let busy = false;
   const tick = async () => {
+    if (busy) return;
+    busy = true;
+    try {
+      await work();
+    } finally {
+      busy = false;
+    }
+  };
+  const work = async () => {
     try {
       await deliverDueMessages();
     } catch (error) {

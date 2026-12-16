@@ -1,11 +1,11 @@
-import { and, asc, desc, eq, gt, gte, inArray, isNotNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { appSettings, outboundMessages, servingContacts } from "../drizzle/schema";
-import { addDays, churchClock, messagingConfig } from "./messaging";
+import { addDays, churchClock, churchTextNumber, messagingConfig } from "./messaging";
 import { parseCsv } from "./sheetImport";
 
 /**
- * Monday serving reminders, texted from the church's number, (866) 655-PRAY.
+ * Monday serving reminders, texted from the church's text number (not the prayer line).
  * Who serves comes from the "WLCC Monthly Serving Schedule" sheet. Only people who agreed to
  * get texts are in servingContacts; everyone else on the schedule is reported to the leaders.
  * Nothing is texted until the owner turns reminders on.
@@ -14,7 +14,6 @@ const DEFAULT_SHEET_ID = "1RaYGE-9b3xIY9QV5vayDWADx8q72RT01JZ6BdlPiISs";
 const sheetId = () => (process.env.SERVING_SHEET_ID ?? "").trim() || DEFAULT_SHEET_ID;
 const SEND_HOUR = 9;
 const REMINDER = "serving_reminder";
-const REPLY = "serving_reply";
 
 type Db = any;
 export type Assignment = { date: string; spot: string };
@@ -100,12 +99,10 @@ export function reminderText(name: string, assignments: Assignment[]) {
     const wednesday = new Date(`${date}T12:00:00Z`).getUTCDay() === 3;
     return `${columnFor(date)}: ${spots.join(", ").replace(/–/g, "-")}${wednesday ? " (arrive by 6:30 PM)" : ""}`;
   });
-  return `WholeLife Community Church: Blessings, ${name.split(" ")[0]}! You're serving this week.\n${lines.join("\n")}\nCan't make it? Please tell your team lead, or reply here and the church office will see it. Thank you for serving! Reply STOP to opt out.`;
+  return `WholeLife Community Church: Blessings, ${name.split(" ")[0]}! You're serving this week.\n${lines.join("\n")}\nCan't make it or have a question? Please don't reply to this number. Message your team leader in the LifeLine app. Thank you for serving! Reply STOP to opt out.`;
 }
 const WELCOME =
-  "WholeLife Community Church: You're signed up for serving reminders, about 1 text a week when you're on the schedule. Msg & data rates may apply. Reply HELP for help, STOP to opt out.";
-export const REPLY_ANSWER =
-  "Thank you! The church office has your message. If you can't serve, please also tell your team lead. For prayer, start your text with PRAY.";
+  "WholeLife Community Church: You're signed up for church texts, about 2 to 5 a week. Msg & data rates may apply. Reply HELP for help, STOP to opt out.";
 
 // ---- Contacts ----
 
@@ -119,21 +116,24 @@ const phoneField = z.string().max(40).transform((v, ctx) => {
   return phone ?? "";
 });
 const nameField = z.string().trim().min(3, "Enter your first and last name.").max(120);
-export const joinInput = z.object({
-  name: nameField,
-  phone: phoneField,
-  agree: z.literal(true, { message: "Check the box to agree to the texts." }),
-  website: z.string().max(200).optional(),
-});
-export const contactInput = z.object({ name: nameField, phone: phoneField, alsoListedAs: z.string().trim().max(200).default("") });
+export const joinInput = z
+  .object({
+    name: nameField,
+    phone: phoneField,
+    news: z.boolean(),
+    serving: z.boolean(),
+    website: z.string().max(200).optional(),
+  })
+  .refine(v => v.news || v.serving, "Check at least one box to agree to the texts.");
+export const contactInput = z.object({ name: nameField, phone: phoneField, alsoListedAs: z.string().trim().max(200).default(""), news: z.boolean().default(false), serving: z.boolean().default(true) });
 
 export const listContacts = (db: Db, churchId: number): Promise<Contact[]> =>
   db.select().from(servingContacts).where(eq(servingContacts.churchId, churchId)).orderBy(asc(servingContacts.name));
 
-const keysOf = (c: Pick<Contact, "name" | "alsoListedAs">) => [c.name, ...c.alsoListedAs.split(",")].map(nameKey).filter(Boolean);
+export const keysOf = (c: Pick<Contact, "name" | "alsoListedAs">) => [c.name, ...c.alsoListedAs.split(",")].map(nameKey).filter(Boolean);
 export function matchContacts(week: Serving[], contacts: Contact[]) {
   const byKey = new Map<string, Contact>();
-  for (const c of contacts) for (const k of keysOf(c)) if (!byKey.has(k)) byKey.set(k, c);
+  for (const c of contacts.filter(c => c.serving)) for (const k of keysOf(c)) if (!byKey.has(k)) byKey.set(k, c);
   // Someone listed under two names still gets one text.
   const texts = new Map<number, { contact: Contact; assignments: Assignment[] }>();
   const missing: Serving[] = [];
@@ -157,18 +157,26 @@ const queueText = (db: Db, kind: string, recipient: string, body: string, now: D
 /** A volunteer signs up on their own phone. Returns false if that name already has a different number. */
 export async function join(db: Db, churchId: number, input: z.infer<typeof joinInput>, now = new Date()) {
   const existing = (await listContacts(db, churchId)).find(c => keysOf(c).includes(nameKey(input.name)));
-  if (existing) return existing.phone === input.phone;
-  await db.insert(servingContacts).values({ churchId, name: input.name, phone: input.phone, agreedHow: "web", agreedAt: now });
-  if (await remindersOn(db, churchId)) await queueText(db, "serving_welcome", input.phone, WELCOME, now);
+  if (existing) {
+    if (existing.phone !== input.phone) return false;
+    // Signing up again can add a kind of text. STOP, or the church office, takes one away.
+    await db
+      .update(servingContacts)
+      .set({ news: existing.news || input.news, serving: existing.serving || input.serving, agreedAt: now })
+      .where(eq(servingContacts.id, existing.id));
+    return true;
+  }
+  await db.insert(servingContacts).values({ churchId, name: input.name, phone: input.phone, news: input.news, serving: input.serving, agreedHow: "web", agreedAt: now });
+  if (await churchTextNumber(db)) await queueText(db, "serving_welcome", input.phone, WELCOME, now);
   return true;
 }
 /** A leader adds or corrects someone who agreed in person. */
 export async function saveContact(db: Db, churchId: number, input: z.infer<typeof contactInput>, now = new Date()) {
-  const { name, phone, alsoListedAs } = input;
+  const { name, phone, alsoListedAs, news, serving } = input;
   await db
     .insert(servingContacts)
-    .values({ churchId, name, phone, alsoListedAs, agreedHow: "in_person", agreedAt: now })
-    .onDuplicateKeyUpdate({ set: { phone, alsoListedAs, agreedHow: "in_person", agreedAt: now } });
+    .values({ churchId, name, phone, alsoListedAs, news, serving, agreedHow: "in_person", agreedAt: now })
+    .onDuplicateKeyUpdate({ set: { phone, alsoListedAs, news, serving, agreedHow: "in_person", agreedAt: now } });
 }
 export const removeContact = (db: Db, churchId: number, id: number) =>
   db.delete(servingContacts).where(and(eq(servingContacts.id, id), eq(servingContacts.churchId, churchId)));
@@ -198,7 +206,7 @@ export async function sendServingReminders(
 ) {
   const clock = churchClock(now);
   if (clock.weekday !== 1 || clock.hour < SEND_HOUR || clock.hour >= 20) return "skipped";
-  if (!(await remindersOn(db, churchId))) return "off";
+  if (!(await remindersOn(db, churchId)) || !(await churchTextNumber(db))) return "off";
   if ((await setting(db, sentKey(churchId))) === clock.date) return "done";
   const emailLeaders = (tx: Db, subject: string, body: string) =>
     messagingConfig.alertEmails.length
@@ -240,35 +248,6 @@ export async function sendTest(db: Db, churchId: number, id: number, now = new D
   return true;
 }
 
-// ---- Replies ----
-
-/**
- * If this text is a volunteer answering a reminder from the past 6 days, pass it to the church office
- * and return the answer to send ("" for none). Returns null when it isn't, so it's handled as a prayer request.
- */
-export async function volunteerReply(db: Db, churchId: number, from: string, body: string, officePhone: string, now = new Date()) {
-  if (/^pray/i.test(body.trim())) return null;
-  const phone = toE164(from);
-  if (!phone) return null;
-  const contact = (await listContacts(db, churchId)).find(c => c.phone === phone);
-  if (!contact) return null;
-  const ago = (hours: number) => new Date(now.getTime() - hours * 3600 * 1000);
-  const [reminder] = await db
-    .select({ id: outboundMessages.id })
-    .from(outboundMessages)
-    .where(and(eq(outboundMessages.recipient, phone), inArray(outboundMessages.kind, [REMINDER, "serving_test"]), isNotNull(outboundMessages.sentAt), gt(outboundMessages.sentAt, ago(144))))
-    .limit(1);
-  if (!reminder) return null;
-  const recent = await db
-    .select({ id: outboundMessages.id })
-    .from(outboundMessages)
-    .where(and(eq(outboundMessages.kind, REPLY), eq(outboundMessages.subject, contact.name), gte(outboundMessages.createdAt, ago(24))))
-    .limit(10);
-  if (recent.length < 10)
-    await queueText(db, REPLY, officePhone, `Reply to the serving reminder from ${contact.name}, ${phone.slice(2)}: ${body.slice(0, 600) || "(no text)"}`, now, contact.name);
-  return recent.length ? "" : REPLY_ANSWER;
-}
-
 export async function servingOverview(db: Db, churchId: number, now = new Date(), load = loadServingWeek) {
   const clock = churchClock(now);
   const monday = addDays(clock.date, clock.weekday === 1 ? 0 : (8 - clock.weekday) % 7);
@@ -286,17 +265,17 @@ export async function servingOverview(db: Db, churchId: number, now = new Date()
   const log: (typeof outboundMessages.$inferSelect)[] = await db
     .select()
     .from(outboundMessages)
-    .where(inArray(outboundMessages.kind, [REMINDER, REPLY, "serving_test"]))
+    .where(inArray(outboundMessages.kind, [REMINDER, "serving_test"]))
     .orderBy(desc(outboundMessages.id))
     .limit(60);
   return {
     on: await remindersOn(db, churchId),
-    textingReady: messagingConfig.smsReady,
+    number: await churchTextNumber(db),
     monday,
-    contacts: contacts.map(c => ({ id: c.id, name: c.name, alsoListedAs: c.alsoListedAs, phone: c.phone, agreedHow: c.agreedHow, agreedAt: c.agreedAt })),
+    signedUp: contacts.filter(c => c.serving).length,
     preview,
     missing,
     problem,
-    log: log.map(l => ({ id: l.id, reply: l.kind === REPLY, name: l.subject ?? "Test", body: l.body, at: l.sentAt ?? l.createdAt, sent: Boolean(l.sentAt), error: l.lastError })),
+    log: log.map(l => ({ id: l.id, name: l.subject ?? "Test", body: l.body, at: l.sentAt ?? l.createdAt, sent: Boolean(l.sentAt), error: l.lastError })),
   };
 }

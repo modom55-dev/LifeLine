@@ -92,6 +92,13 @@
       "when": 1797426000000,
       "tag": "0012_serving_contacts",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "5",
+      "when": 1797429600000,
+      "tag": "0013_church_texts_voice_prayers",
+      "breakpoints": true
     }
   ]
 }

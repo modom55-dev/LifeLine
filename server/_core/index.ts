@@ -7,7 +7,7 @@ import { ensureSessionSecret } from "./sessionSecret";
 import { startWorker } from "../worker";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
-import { adPhotoFor, prayerLineDeps, prayerRecordingFor } from "../church";
+import { adPhotoFor, prayerLineDeps, prayerRecordingFor, voicePrayerFor } from "../church";
 import { registerPrayerLineRoutes } from "../prayerLine";
 import { builtInDevotionalWeek, currentDevotional } from "../devotional";
 import { serveStatic, setupVite } from "./vite";
@@ -35,6 +35,8 @@ async function startServer() {
   });
   // Want Ads posts may carry up to 3 phone photos (shrunk in the browser first).
   app.use("/api/trpc/ads.submit", express.json({ limit: "3mb" }));
+  // Recorded prayers, up to 8 MB of sound (about 15 minutes).
+  app.use("/api/trpc/voice.save", express.json({ limit: "11mb" }));
   // Everything else is small; keep the tight limit.
   app.use(express.json({ limit: "256kb" }));
   app.use(express.urlencoded({ limit: "16kb", extended: false }));
@@ -71,6 +73,16 @@ async function startServer() {
     try {
       const ctx = await createContext({ req, res } as any);
       await prayerRecordingFor(ctx, id, res);
+    } catch {
+      if (!res.headersSent) res.status(404).end();
+    }
+  });
+  app.get("/api/voice-prayer/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) return res.status(404).end();
+    try {
+      const ctx = await createContext({ req, res } as any);
+      await voicePrayerFor(ctx, id, res);
     } catch {
       if (!res.headersSent) res.status(404).end();
     }

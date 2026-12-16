@@ -4833,3 +4833,30 @@ textarea {
 .chat-panel input { width: 100%; min-height: 46px; font-size: 16px; }
 .serving-form > label:not(.check-line) { font-size: 17px; }
 .member-page .serving-form > label { font-size: 17px; }
+
+/* ---- Church texts and recorded prayers ---- */
+.texts-wait { border-left: 5px solid var(--church-ember); }
+.texts-preview { width: 100%; padding: 12px 14px; border-radius: 12px; background: #eef3f9; overflow-wrap: anywhere; }
+.texts-preview p { margin: 4px 0; font-size: 17px; white-space: pre-wrap; }
+.chat-panel label.check-line { display: flex; align-items: flex-start; gap: 10px; }
+.chat-panel label.check-line input { width: 22px; height: 22px; min-height: 0; flex-shrink: 0; }
+.voice-recorder { display: grid; gap: 14px; justify-items: center; text-align: center; }
+.voice-recorder form { width: 100%; justify-items: stretch; text-align: left; margin-top: 0; }
+.voice-recorder audio, .voice-latest audio, .voice-earlier audio { width: 100%; min-height: 54px; }
+.voice-record { min-height: 76px; min-width: 220px; font-size: 22px; border-radius: 99px; }
+.voice-record.on { background: #b42318; }
+.voice-clock { font-size: 44px; font-weight: 700; margin: 0; font-variant-numeric: tabular-nums; }
+.voice-file { position: relative; cursor: pointer; width: auto !important; display: inline-flex !important; }
+.voice-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; min-height: 0; }
+.voice-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.voice-latest { background: var(--navy); color: #fff; border-radius: 18px; padding: 24px 20px; margin: 14px 0 22px; }
+.voice-latest h2 { color: #fff; font-size: 26px; margin: 0 0 6px; }
+.voice-latest p { color: #fff; font-size: 18px; line-height: 1.5; margin: 0 0 16px; }
+.voice-heading { font-size: 21px; margin: 0 0 10px; }
+.voice-earlier h3 { margin: 0; font-size: 19px; }
+.voice-earlier p { margin: 2px 0 10px; font-size: 16px; }
+.voice-ask { font-size: 18px; margin: 20px 0; line-height: 1.5; }
+.voice-card { display: flex; align-items: center; gap: 14px; margin: 12px 0; padding: 16px 18px; border-radius: 16px; background: var(--navy); color: #fff; text-decoration: none; }
+.voice-card svg { flex-shrink: 0; }
+.voice-card strong { display: block; font-size: 20px; color: #fff; }
+.voice-card small { display: block; font-size: 16px; color: #fff; }

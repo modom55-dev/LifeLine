@@ -406,7 +406,7 @@ export const chatAnswers = mysqlTable(
   table => [primaryKey({ columns: [table.messageId, table.personId] })]
 );
 
-/** Volunteers who agreed to get serving reminders by text. Seen only by approved leaders. */
+/** People who agreed to get texts from the church's text number. Seen only by approved leaders. */
 export const servingContacts = mysqlTable(
   "servingContacts",
   {
@@ -418,8 +418,45 @@ export const servingContacts = mysqlTable(
     /** Other names the schedule uses for this person, separated by commas. */
     alsoListedAs: varchar("alsoListedAs", { length: 200 }).default("").notNull(),
     phone: varchar("phone", { length: 20 }).notNull(),
+    /** What they agreed to get: Monday serving reminders, and/or church news and prayer. */
+    serving: boolean("serving").default(true).notNull(),
+    news: boolean("news").default(false).notNull(),
     agreedHow: mysqlEnum("agreedHow", ["web", "in_person"]).notNull(),
     agreedAt: datetime("agreedAt", { mode: "date", fsp: 3 }).notNull(),
   },
   table => [uniqueIndex("servingContacts_church_name").on(table.churchId, table.name)]
+);
+
+/** Texts people send back to the church's text number. Nobody's phone is notified; leaders read them in LifeLine. */
+export const textReplies = mysqlTable(
+  "textReplies",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    churchId: int("churchId")
+      .notNull()
+      .references(() => churches.id, { onDelete: "cascade" }),
+    phone: varchar("phone", { length: 32 }).notNull(),
+    name: varchar("name", { length: 120 }).default("").notNull(),
+    body: text("body").notNull(),
+    createdAt: datetime("createdAt", { mode: "date", fsp: 3 }).notNull(),
+  },
+  table => [index("textReplies_church_idx").on(table.churchId, table.createdAt)]
+);
+
+/** Recorded prayers (Mondays and Fridays). The sound file is kept here; the app caps its size. */
+export const voicePrayers = mysqlTable(
+  "voicePrayers",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    churchId: int("churchId")
+      .notNull()
+      .references(() => churches.id, { onDelete: "cascade" }),
+    title: varchar("title", { length: 120 }).notNull(),
+    speaker: varchar("speaker", { length: 120 }).notNull(),
+    mime: varchar("mime", { length: 40 }).notNull(),
+    seconds: int("seconds").default(0).notNull(),
+    data: mediumBlob("data").notNull(),
+    createdAt: datetime("createdAt", { mode: "date", fsp: 3 }).notNull(),
+  },
+  table => [index("voicePrayers_church_idx").on(table.churchId, table.createdAt)]
 );
