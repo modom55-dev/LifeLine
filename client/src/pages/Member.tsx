@@ -1,4 +1,4 @@
-import { ArrowLeft, LockKeyhole, LogOut, HeartHandshake, Newspaper, Share2, MessageCircleHeart, UserCheck, HandHeart, ALargeSmall, MessagesSquare, MessageSquareText, CirclePlay } from "lucide-react";
+import { ArrowLeft, LockKeyhole, LogOut, HeartHandshake, Newspaper, Share2, MessageCircleHeart, UserCheck, HandHeart, ALargeSmall, MessagesSquare, Mic, MessageSquareText, CirclePlay } from "lucide-react";
 import { toast } from "sonner";
 import { setupPushAlerts, shareLifeLine } from "@/lib/native";
 import { useEffect, useState } from "react";
@@ -147,7 +147,12 @@ export default function Member() {
                 <MessagesSquare size={20} /> Group chats
               </Link>
             )}
-            {textNumber.data?.approved && (
+            {(status.data.isOwner || status.data.isLeader) && (
+              <Link href="/voice" className="button secondary group-chats-button no-print">
+                <Mic size={20} /> Record a prayer
+              </Link>
+            )}
+            {textNumber.data?.number && (
               <Link href="/c/wholelife/texts" className="button secondary group-chats-button no-print">
                 <MessageSquareText size={20} /> Get church texts
               </Link>
