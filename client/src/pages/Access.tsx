@@ -93,7 +93,7 @@ export default function Access() {
       <aside className="access-story">
         <Brand />
         <div className="access-story-main">
-          <span className="eyebrow gold-text">THE WHOLELIFE PILOT</span>
+          <span className="eyebrow gold-text">{s.launched ? "WHOLELIFE COMMUNITY CHURCH" : "THE WHOLELIFE PILOT"}</span>
           <h1>
             Connecting the Church
             <br />
@@ -119,7 +119,7 @@ export default function Access() {
       </aside>
       <main className="access-main">
         <span className="pilot-chip">
-          <LockKeyhole size={13} /> RESTRICTED PILOT
+          <LockKeyhole size={13} /> {s.launched ? "LEADERS ONLY" : "RESTRICTED PILOT"}
         </span>
         <div className="access-card">
           <span className="eyebrow">A THOUGHTFUL START</span>
@@ -128,10 +128,16 @@ export default function Access() {
             <br /> all in one place.
           </h2>
           <p className="muted">
-            This is a private, sample-data pilot. Only the owner and invited
-            testers can open the bulletin.
+            {s.launched
+              ? "This sign-in is for the church owner. Members don’t need to sign in to read the bulletin."
+              : "This is a private, sample-data pilot. Only the owner and invited testers can open the bulletin."}
           </p>
-          <div className="segmented">
+          {s.launched && (
+            <a className="text-button" href="/c/wholelife">
+              Go to the bulletin <ArrowRight size={16} />
+            </a>
+          )}
+          {!s.launched && <div className="segmented">
             <button
               className={mode === "owner" ? "active" : ""}
               onClick={() => setMode("owner")}
@@ -144,15 +150,14 @@ export default function Access() {
             >
               <BookOpen size={15} /> Invited tester
             </button>
-          </div>
+          </div>}
           {mode === "owner" ? (
             <div className="access-form">
               {!s.authenticated ? (
                 <>
                   <h3>Secure owner sign-in</h3>
                   <p className="muted">
-                    Sign in with your Google account. Only the activated church
-                    owner can edit or publish.
+                    Use your michaelhodomsr.com Google account. Only the church owner can edit or publish.
                   </p>
                   <button
                     className="button primary wide"
@@ -292,7 +297,7 @@ export default function Access() {
           </div>
         </div>
         <span className="access-bottom">
-          PRIVATE PREVIEW · NOT A PUBLIC CHURCH LAUNCH
+          {s.launched ? "WHOLELIFE COMMUNITY CHURCH · TOTOWA, NJ" : "PRIVATE PREVIEW · NOT A PUBLIC CHURCH LAUNCH"}
         </span>
       </main>
     </div>

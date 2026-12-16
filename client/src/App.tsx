@@ -1,6 +1,7 @@
 import { Toaster } from "sonner";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
+import BackToTop from "./components/BackToTop";
 import Workspace from "./pages/Workspace";
 import Member from "./pages/Member";
 import Newsletter from "./pages/Newsletter";
@@ -34,6 +35,7 @@ export default function App() {
         <Route path="/404" component={NotFound} />
         <Route component={NotFound} />
       </Switch>
+      <BackToTop />
     </ErrorBoundary>
   );
 }

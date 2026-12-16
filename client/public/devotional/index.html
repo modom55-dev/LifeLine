@@ -122,6 +122,10 @@
     body { background: #fff; }
     .card { box-shadow: none; break-inside: avoid; }
   }
+  #to-top { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 40; min-height: 48px; padding: 0 20px; border: 2px solid #fff; border-radius: 99px; background: #0b2c4d; color: #fff; font: inherit; font-size: 17px; font-weight: 700; box-shadow: 0 4px 16px rgba(0,0,0,.3); }
+  #to-top[hidden] { display: none; }
+  @media print { #to-top { display: none; } }
+  body { padding-bottom: 84px; }
 </style>
 </head>
 <body>
@@ -239,6 +243,17 @@
     .catch(function () {
       app.innerHTML = '<p class="msg">This week\'s devotional isn\'t posted yet. Please check back soon.<br><br><a class="back" style="color:#0b2c4d" href="/c/wholelife">&larr; Back to LifeLine</a></p>';
     });
+})();
+</script>
+<button id="to-top" type="button" hidden>&uarr; Back to top</button>
+<script>
+(function () {
+  var b = document.getElementById("to-top");
+  function check() { b.hidden = window.scrollY < 600; }
+  window.addEventListener("scroll", check, { passive: true });
+  b.addEventListener("click", function () {
+    window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
 })();
 </script>
 </body>
