@@ -25,6 +25,7 @@ import {
   BellRing,
   HandHeart as PrayerIcon,
   MessagesSquare,
+  MessageSquareText,
   UserCheck,
   HeartHandshake,
   CalendarCheck,
@@ -48,6 +49,7 @@ import Alerts from "./Alerts";
 import PrayerLine from "./PrayerLine";
 import { EventSignupsAdmin, PrayerWallAdmin } from "./Community";
 import { GroupsAdmin } from "./Groups";
+import { ServingAdmin } from "./Serving";
 import StaffLog from "./StaffCheckin";
 import Access, { LoadingState, ErrorState } from "./Access";
 
@@ -60,6 +62,7 @@ const navigation = [
   { path: "/admin/wall", label: "Prayer Wall", icon: HeartHandshake },
   { path: "/admin/signups", label: "Event sign-ups", icon: CalendarCheck },
   { path: "/admin/groups", label: "Group chats", icon: MessagesSquare },
+  { path: "/admin/serving", label: "Serving reminders", icon: MessageSquareText },
   { path: "/admin/alerts", label: "Send an alert", icon: BellRing },
   { path: "/admin/staff", label: "Staff check-in", icon: UserCheck },
   { path: "/admin/share", label: "Sharing & QR code", icon: QrCode },
@@ -579,6 +582,8 @@ export default function Workspace() {
             <PrayerLine />
           ) : section === "wall" ? (
             <PrayerWallAdmin />
+          ) : section === "serving" ? (
+            <ServingAdmin />
           ) : section === "groups" ? (
             <GroupsAdmin />
           ) : section === "signups" ? (

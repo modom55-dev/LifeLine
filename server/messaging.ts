@@ -190,7 +190,8 @@ export async function deliverDueMessages(now = new Date()) {
       await db
         .update(outboundMessages)
         .set({
-          attempts: message.attempts + 1,
+          // 21610 = they replied STOP, so trying again can't work.
+          attempts: String(error).includes("Twilio 21610") ? MAX_ATTEMPTS : message.attempts + 1,
           lastError: (error instanceof Error ? error.message : "send failed").slice(0, 290),
           // back off: retry in 15 minutes
           sendAfter: new Date(Date.now() + 15 * 60 * 1000),

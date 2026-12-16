@@ -85,6 +85,13 @@
       "when": 1797422400000,
       "tag": "0011_group_chats",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "5",
+      "when": 1797426000000,
+      "tag": "0012_serving_contacts",
+      "breakpoints": true
     }
   ]
 }

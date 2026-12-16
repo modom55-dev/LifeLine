@@ -9,8 +9,9 @@ import Access from "./pages/Access";
 import NotFound from "./pages/NotFound";
 import { AlertsPage } from "./pages/Alerts";
 import { PrayerLinePage } from "./pages/PrayerLine";
-import { LeadersPage, SignupsPage, WallPage } from "./pages/Community";
+import { LeadersPage, ServingPage, SignupsPage, WallPage } from "./pages/Community";
 import { GroupPage, GroupsPage } from "./pages/Groups";
+import { ServingJoinPage } from "./pages/Serving";
 import { StaffCheckinPage, StaffLogPage } from "./pages/StaffCheckin";
 
 export default function App() {
@@ -24,11 +25,13 @@ export default function App() {
         <Route path="/c/wholelife/newsletter" component={Newsletter} />
         <Route path="/c/wholelife/groups" component={GroupsPage} />
         <Route path="/c/wholelife/groups/:id" component={GroupPage} />
+        <Route path="/c/wholelife/serving" component={ServingJoinPage} />
         <Route path="/c/wholelife" component={Member} />
         <Route path="/access" component={Access} />
         <Route path="/alerts" component={AlertsPage} />
         <Route path="/prayer" component={PrayerLinePage} />
         <Route path="/leaders" component={LeadersPage} />
+        <Route path="/serving" component={ServingPage} />
         <Route path="/wall" component={WallPage} />
         <Route path="/signups" component={SignupsPage} />
         <Route path="/checkin" component={StaffCheckinPage} />

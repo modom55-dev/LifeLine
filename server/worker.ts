@@ -5,6 +5,7 @@ import { saveDraft } from "./church";
 import { getDb } from "./db";
 import { builtInDevotionalWeek, currentDevotional, devotionalDue } from "./devotional";
 import { churchClock, deliverDueMessages, messagingConfig } from "./messaging";
+import { sendServingReminders } from "./serving";
 import { loadWeekFromSheet, upcomingSunday } from "./sheetImport";
 
 const AUTOLOAD_KEY = "sheetAutoloadedFor";
@@ -93,6 +94,22 @@ export async function checkDevotional(now = new Date()) {
   return posted ? "posted" : "alerted";
 }
 
+let lastServingProblem = 0;
+/** Monday serving texts. After a problem reading the schedule, waits 15 minutes before trying again. */
+async function servingReminders(now = new Date()) {
+  if (now.getTime() - lastServingProblem < 15 * 60 * 1000) return;
+  const db = await getDb();
+  if (!db) return;
+  const [church] = await db.select().from(churches).where(eq(churches.slug, CHURCH_SLUG)).limit(1);
+  if (!church?.launchedAt) return;
+  try {
+    await sendServingReminders(db, church.id, now);
+  } catch (error) {
+    lastServingProblem = now.getTime();
+    throw error;
+  }
+}
+
 export function startWorker() {
   const tick = async () => {
     try {
@@ -109,6 +126,11 @@ export function startWorker() {
       await checkDevotional();
     } catch (error) {
       console.error("[worker] devotional", error instanceof Error ? error.message : error);
+    }
+    try {
+      await servingReminders();
+    } catch (error) {
+      console.error("[worker] serving reminders", error instanceof Error ? error.message : error);
     }
   };
   const timer = setInterval(tick, 60 * 1000);

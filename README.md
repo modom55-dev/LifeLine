@@ -64,3 +64,10 @@ Ministry chats at `/c/wholelife/groups`; the owner manages them at `/admin/group
 
 ## Approved leaders (Dec 2026)
 The owner approves leaders by Google email at `/admin/access` (`server/leaders.ts`). They sign in at `/leaders` and can use the Prayer Wall, Prayer Line, sign-ups, alerts and staff check-in, never the bulletin editor or group-chat roster. `ALERT_SENDER_EMAILS` still works too. Google sign-in must be set to External for emails outside michaelhodomsr.com.
+
+## Serving reminders by text (Dec 2026)
+`server/serving.ts`. Mondays from 9 AM church time LifeLine reads the "WLCC Monthly Serving Schedule" sheet (`SERVING_SHEET_ID` to override) and texts the people serving that Wednesday and Sunday from the church's Twilio number.
+- Only people who agreed are texted: they sign up at `/c/wholelife/serving`, or a leader records in-person consent at `/serving`. Names and numbers live only in the database.
+- Off until the owner turns it on at `/admin/serving`. The Twilio toll-free registration must list serving reminders first.
+- A volunteer's text within 6 days of a reminder goes to the church office (`PRAYER_LINE_ADMIN_PHONE`) instead of the prayer list. Texts starting with PRAY are always prayer requests.
+- `ALERT_EMAILS` gets a Monday summary with anyone scheduled but not signed up.

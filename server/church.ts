@@ -50,6 +50,7 @@ import {
 } from "./prayerWall";
 import { cancelInput, cancelSignup, removeSignup, saveSignup, signupInput, signupsByEvent } from "./eventSignups";
 import * as chat from "./groupChat";
+import * as serving from "./serving";
 import { addLeader, isLeader, leaderInput, listLeaders, removeLeader } from "./leaders";
 import { listPrayerMessages, streamRecording } from "./prayerLine";
 import { prayerMessages, staffMembers } from "../drizzle/schema";
@@ -1159,6 +1160,39 @@ export const chatRouter = router({
   }),
   removePerson: ownerMutation.input(personRef).mutation(async ({ ctx, input }) => {
     await chat.removePerson(await database(), ctx.church.id, input.personId);
+    return { success: true as const };
+  }),
+});
+
+// ---- Serving reminders ----
+
+export const servingRouter = router({
+  join: memberMutation("signup", "Serving reminders")
+    .input(serving.joinInput)
+    .mutation(async ({ ctx, input }) => {
+      if (!input.website && !(await serving.join(await database(), ctx.church.id, input)))
+        throw new TRPCError({ code: "CONFLICT", message: "We already have a different number for that name. Please see the church office to change it." });
+      return { success: true as const };
+    }),
+  overview: senderProcedure.query(async ({ ctx }) => ({
+    ...(await serving.servingOverview(await database(), ctx.church.id)),
+    isOwner: isOwner(ctx, ctx.church),
+  })),
+  save: leaderMutation.input(serving.contactInput).mutation(async ({ ctx, input }) => {
+    await serving.saveContact(await database(), ctx.church.id, input);
+    return { success: true as const };
+  }),
+  remove: leaderMutation.input(itemId).mutation(async ({ ctx, input }) => {
+    await serving.removeContact(await database(), ctx.church.id, input.id);
+    return { success: true as const };
+  }),
+  test: leaderMutation.input(itemId).mutation(async ({ ctx, input }) => {
+    if (!(await serving.sendTest(await database(), ctx.church.id, input.id)))
+      throw new TRPCError({ code: "NOT_FOUND", message: "Person not found." });
+    return { success: true as const };
+  }),
+  setOn: ownerMutation.input(z.object({ on: z.boolean() })).mutation(async ({ ctx, input }) => {
+    await serving.setReminders(await database(), ctx.church.id, input.on);
     return { success: true as const };
   }),
 });

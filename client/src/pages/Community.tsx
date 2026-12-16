@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import { BellRing, UserCheck, CalendarCheck, Check, HandHeart, LockKeyhole, LogIn, Phone, Trash2 } from "lucide-react";
+import { BellRing, MessageSquareText, UserCheck, CalendarCheck, Check, HandHeart, LockKeyhole, LogIn, Phone, Trash2 } from "lucide-react";
 import { formatDate } from "@shared/bulletin";
 import { trpc } from "@/lib/trpc";
 import { startLogin } from "@/const";
 import Brand from "@/components/Brand";
+import { ServingAdmin } from "./Serving";
 import { LoadingState, ErrorState } from "./Access";
 
 const when = (d: Date | string) =>
@@ -210,6 +211,7 @@ export function LeadersPage() {
     { href: "/wall", icon: HandHeart, name: "Prayer Wall", text: "Approve prayer requests" },
     { href: "/prayer", icon: Phone, name: "Prayer Line", text: "Texts and voicemails to (866) 655-PRAY" },
     { href: "/signups", icon: CalendarCheck, name: "Event sign-ups", text: "Who is coming" },
+    { href: "/serving", icon: MessageSquareText, name: "Serving reminders", text: "Monday texts and replies" },
     { href: "/alerts", icon: BellRing, name: "Send an alert", text: "Message everyone with the phone app" },
     { href: "/staff", icon: UserCheck, name: "Staff check-in", text: "Staff list, PINs and hours" },
   ];
@@ -251,6 +253,11 @@ export function LeadersPage() {
 export const WallPage = () => (
   <Standalone title="Prayer Wall">
     <PrayerWallAdmin />
+  </Standalone>
+);
+export const ServingPage = () => (
+  <Standalone title="Serving reminders">
+    <ServingAdmin />
   </Standalone>
 );
 export const SignupsPage = () => (

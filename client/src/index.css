@@ -4815,3 +4815,21 @@ textarea {
 .leaders-card form { display: grid; gap: 12px; margin-top: 14px; justify-items: start; }
 .leaders-card label { width: 100%; max-width: 440px; }
 .leader-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid var(--border); font-size: 16px; overflow-wrap: anywhere; }
+
+/* ---- Serving reminders ---- */
+.serving-form { display: grid; gap: 18px; font-size: 18px; }
+.serving-form p { margin: 0; }
+.serving-form > label:not(.check-line) { display: grid; gap: 6px; font-weight: 600; }
+.serving-form input:not([type="checkbox"]) { min-height: 52px; font-size: 18px; width: 100%; }
+.serving-agree { align-items: flex-start; font-size: 17px; }
+.serving-agree input { margin-top: 4px; flex-shrink: 0; width: 24px; height: 24px; }
+.serving-agree span { min-width: 0; }
+.serving-done { margin-top: 18px; }
+.serving-item { padding: 10px 0; border-top: 1px solid var(--border); font-size: 16px; }
+.serving-item p { white-space: pre-line; margin: 6px 0 0; overflow-wrap: anywhere; }
+.serving-item summary { cursor: pointer; min-height: 32px; font-weight: 600; }
+.serving-missing { margin: 6px 0; padding-left: 20px; font-size: 16px; }
+.chat-panel h3 { margin: 18px 0 0; font-size: 17px; }
+.chat-panel input { width: 100%; min-height: 46px; font-size: 16px; }
+.serving-form > label:not(.check-line) { font-size: 17px; }
+.member-page .serving-form > label { font-size: 17px; }

@@ -4,6 +4,7 @@ import { and, desc, eq, gt, count } from "drizzle-orm";
 import { outboundMessages, prayerMessages } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 import { churchClock, messagingConfig } from "./messaging";
+import { volunteerReply } from "./serving";
 
 /**
  * The church prayer line, (866) 655-PRAY.
@@ -99,6 +100,9 @@ export function registerPrayerLineRoutes(
       const db = await deps.database();
       const churchId = await deps.churchId();
       const now = new Date();
+      // Volunteers answering a serving reminder go to the church office, not the prayer list.
+      const answer = await volunteerReply(db, churchId, from, body, LINES["2"].phone(), now);
+      if (answer !== null) return twiml(res, answer ? `<Message>${xml(answer)}</Message>` : "");
       const hourAgo = new Date(now.getTime() - 60 * 60 * 1000);
       const [{ n: recent }] = await db
         .select({ n: count() })

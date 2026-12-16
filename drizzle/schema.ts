@@ -405,3 +405,21 @@ export const chatAnswers = mysqlTable(
   },
   table => [primaryKey({ columns: [table.messageId, table.personId] })]
 );
+
+/** Volunteers who agreed to get serving reminders by text. Seen only by approved leaders. */
+export const servingContacts = mysqlTable(
+  "servingContacts",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    churchId: int("churchId")
+      .notNull()
+      .references(() => churches.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 120 }).notNull(),
+    /** Other names the schedule uses for this person, separated by commas. */
+    alsoListedAs: varchar("alsoListedAs", { length: 200 }).default("").notNull(),
+    phone: varchar("phone", { length: 20 }).notNull(),
+    agreedHow: mysqlEnum("agreedHow", ["web", "in_person"]).notNull(),
+    agreedAt: datetime("agreedAt", { mode: "date", fsp: 3 }).notNull(),
+  },
+  table => [uniqueIndex("servingContacts_church_name").on(table.churchId, table.name)]
+);
