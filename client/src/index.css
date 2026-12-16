@@ -4687,5 +4687,4 @@ textarea {
 .alerts-standalone .page-heading p { font-size: 16px; line-height: 1.5; }
 @media (max-width: 720px) {
   .member-page .event .rsvp-form { margin-left: -70px; }
-  .signup-group td:nth-child(3) { white-space: nowrap; }
 }
