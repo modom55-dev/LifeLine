@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { toast } from "sonner";
 import {
-  ALargeSmall, BookHeart, BookOpen, CalendarDays, ChevronRight, Church, CirclePlay, HandCoins, HandHeart, HeartHandshake, House,
+  ALargeSmall, BookHeart, BookOpen, CalendarDays, ChevronRight, Church, CirclePlay, GraduationCap, HandCoins, HandHeart, HeartHandshake, House,
   LayoutDashboard, LockKeyhole, MapPin, Megaphone, Menu, MessageCircleHeart, MessagesSquare, MessageSquareText, Mic, MonitorPlay,
   Newspaper, NotebookPen, Share2, UserCheck,
 } from "lucide-react";
@@ -27,6 +27,14 @@ import Member from "./Member";
 
 const BASE = "/c/wholelife";
 const YOUTUBE = "https://www.youtube.com/@Wholelifechurch/streams";
+/** Wednesday Bible Class: one Google Meet room, same link every week, open to anyone (no Google account needed). */
+const BIBLE_CLASS = "https://meet.google.com/qdj-ndzb-jix";
+/** "Tonight" on Wednesdays (church time), otherwise the regular time. */
+function classText() {
+  const wd = new Date().toLocaleDateString("en-US", { weekday: "long", timeZone: "America/New_York" });
+  return wd === "Wednesday" ? "Tonight · room opens 6:50, class 7:00 PM" : "Online Wednesdays · 7:00 PM";
+}
+const ClassRow = () => <Row href={BIBLE_CLASS} plain icon={GraduationCap} title="Wednesday Bible Class" text={classText()} />;
 const DIRECTIONS = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`WholeLife Community Church, ${church.address}`)}`;
 type Event = Bulletin["events"][number];
 
@@ -295,6 +303,7 @@ function FrontPage({ preview = false }: { preview?: boolean }) {
             </section>
           )}
           <div className="home-rows">
+            <ClassRow />
             {staff.data && <Row href="/checkin" icon={UserCheck} title="Staff check-in" text="Check in or out" />}
             {chat.data && chat.data.state !== "closed" && <Row href={`${BASE}/groups`} icon={MessagesSquare} title="Group chats" text="Talk with your ministry" />}
             <Row href={`${BASE}/bulletin`} icon={BookOpen} title="This week’s bulletin" text="Message, scripture and news" />
@@ -463,6 +472,7 @@ function Videos({ live }: { live: string }) {
       <h1 className="home-title">Watch</h1>
       <div className="home-rows">
         {live && <Row href={live} plain icon={MonitorPlay} title="Join the livestream" text="Sundays at 11:00 AM" />}
+        <ClassRow />
         <Row href={YOUTUBE} plain icon={Church} title="Full services" text="On our YouTube channel" />
       </div>
       <h2 className="home-second">Short moments</h2>
@@ -498,6 +508,7 @@ function MoreLinks({ leader, owner }: { leader: boolean; owner: boolean }) {
       {leader && <Row href="/voice" icon={Mic} title="Record a prayer" text="Monday and Friday prayers" />}
       {staff.data && <Row href="/checkin" icon={UserCheck} title="Staff check-in" text="Check in or out" />}
       {chat.data && chat.data.state !== "closed" && <Row href={`${BASE}/groups`} icon={MessagesSquare} title="Group chats" text="Talk with your ministry" />}
+      <ClassRow />
       <Row href={`${BASE}/bulletin`} icon={BookOpen} title="This week’s bulletin" text="Message, scripture and news" />
       <Row href={`${BASE}/newsletter`} icon={Newspaper} title="Newsletter" text="This week at WholeLife" />
       <Row href="/devotional/" plain icon={BookHeart} title="Your Weekly Devotions" text="A reading for each day" />
